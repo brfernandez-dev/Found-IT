@@ -855,7 +855,10 @@
 
           <% if (
             item.type === 'lost' &&
-            item.status === 'unclaimed'
+            item.status === 'unclaimed' &&
+            !isReporter &&
+            !(user && item.reporter_id != null &&
+              String(item.reporter_id) === String(user.id))
           ) { %>
 
             <div class="detail-action">
