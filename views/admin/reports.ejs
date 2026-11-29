@@ -53,6 +53,17 @@
   .rp-list strong { font-weight: 750; }
   .rp-empty { color: var(--muted); font-size: 14px; }
   .rp-foot { margin-top: 8px; color: var(--muted); font-size: 12px; }
+  /* Dark mode: the shared header keeps a white gradient image, so clear it here. */
+  :root[data-theme="dark"] .admin-reports-page .admin-page-header { background-image: none; background-color: #172330; border-color: #2a3948; }
+  :root[data-theme="dark"] .admin-reports-page .admin-page-header h1 { color: #e1e8ef; }
+  :root[data-theme="dark"] .admin-reports-page .admin-page-header p { color: #94a3b8; }
+  :root[data-theme="dark"] .admin-reports-page .admin-eyebrow { color: #7db7ea; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .admin-reports-page .admin-page-header { background-image: none; background-color: #172330; border-color: #2a3948; }
+    :root:not([data-theme="light"]) .admin-reports-page .admin-page-header h1 { color: #e1e8ef; }
+    :root:not([data-theme="light"]) .admin-reports-page .admin-page-header p { color: #94a3b8; }
+    :root:not([data-theme="light"]) .admin-reports-page .admin-eyebrow { color: #7db7ea; }
+  }
   @media (max-width: 860px) { .rp-grid { grid-template-columns: 1fr; } .rp-bar-row { grid-template-columns: 96px 1fr 36px; } }
   @media print {
     .admin-sidebar, .admin-topbar, .no-print { display: none !important; }
@@ -61,7 +72,7 @@
     body { background: #fff; }
   }
 </style>
-<main class="admin-content admin-page">
+<main class="admin-content admin-page admin-reports-page">
   <section class="admin-page-header admin-inner-page-header">
     <div>
       <span class="admin-eyebrow">CSPC · STAFF CONSOLE</span>
