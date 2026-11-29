@@ -1,0 +1,225 @@
+<%- include('../partials/head') %>
+<%- include('../partials/nav') %>
+<%- include('../partials/flash') %>
+<%
+  const o = stats.overview;
+  const m = mine.reports;
+  const pct = function (part, whole) { return whole ? Math.round((part / whole) * 100) : 0; };
+  const maxCategory = Math.max(1, ...stats.categories.map(function (c) { return c.total; }));
+  const maxLocation = Math.max(1, ...stats.locations.map(function (l) { return l.total; }));
+  const maxMonth = Math.max(1, ...stats.months.map(function (x) { return Math.max(x.lost, x.found); }));
+  const statusRows = [
+    { key: 'unclaimed', label: 'Unclaimed', value: o.unclaimed },
+    { key: 'pending', label: 'Pending', value: o.pending },
+    { key: 'claimed', label: 'Claimed', value: o.claimed },
+    { key: 'returned', label: 'Returned', value: o.returned }
+  ];
+  const myRows = [
+    { key: 'unclaimed', label: 'Unclaimed', value: m.unclaimed },
+    { key: 'pending', label: 'Pending', value: m.pending },
+    { key: 'returned', label: 'Recovered', value: m.resolved }
+  ];
+  const myOpen = m.unclaimed + m.pending + m.resolved;
+%>
+<style>
+  .rp-title { margin: 0 0 4px; font-size: 28px; color: var(--ink); }
+  .rp-sub { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+  .rp-section { margin: 28px 0 12px; font-size: 18px; color: var(--ink); }
+  .rp-range { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+  .rp-range a { padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 650; text-decoration: none; }
+  .rp-range a.is-active { background: var(--purple); border-color: var(--purple); color: #fff; }
+  .rp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 16px; }
+  .rp-kpi { padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+  .rp-kpi span { display: block; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+  .rp-kpi strong { display: block; margin-top: 6px; font-size: 30px; line-height: 1.1; color: var(--ink); }
+  .rp-kpi small { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
+  .rp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+  .rp-card { padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+  .rp-card.is-wide { grid-column: 1 / -1; }
+  .rp-card h3 { margin: 0 0 4px; font-size: 17px; color: var(--ink); }
+  .rp-card > p { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+  .rp-bar-row { display: grid; grid-template-columns: 120px 1fr 44px; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 13px; }
+  .rp-bar-row .rp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+  .rp-bar-row .rp-value { text-align: right; font-weight: 700; color: var(--ink); }
+  .rp-track { display: flex; height: 12px; overflow: hidden; border-radius: 999px; background: var(--lav); }
+  .rp-fill { height: 100%; }
+  .rp-lost { background: #d4a936; }
+  .rp-found { background: #1766b1; }
+  .rp-s-unclaimed { background: #94a3b8; }
+  .rp-s-pending { background: #d4a936; }
+  .rp-s-claimed { background: #24639b; }
+  .rp-s-returned { background: #16a34a; }
+  .rp-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; color: var(--muted); font-size: 12px; }
+  .rp-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; }
+  .rp-trend { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; align-items: end; height: 190px; }
+  .rp-month { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; text-align: center; }
+  .rp-month-bars { display: flex; align-items: flex-end; justify-content: center; gap: 4px; flex: 1; }
+  .rp-month-bars span { display: block; width: 14px; min-height: 2px; border-radius: 4px 4px 0 0; }
+  .rp-month small { margin-top: 6px; color: var(--muted); font-size: 12px; }
+  .rp-month b { display: block; margin-top: 2px; font-size: 11px; color: var(--ink); }
+  .rp-list { margin: 0; padding: 0; list-style: none; }
+  .rp-list li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--ink); }
+  .rp-list li:last-child { border-bottom: 0; }
+  .rp-list strong { font-weight: 750; }
+  .rp-empty { color: var(--muted); font-size: 14px; }
+  .rp-foot { margin-top: 8px; color: var(--muted); font-size: 12px; }
+  @media (max-width: 860px) { .rp-grid { grid-template-columns: 1fr; } .rp-bar-row { grid-template-columns: 96px 1fr 36px; } }
+</style>
+
+<section class="section campus-interior-section">
+  <div class="container" id="main-content">
+    <h1 class="rp-title">Statistics</h1>
+    <p class="rp-sub">Your activity and how the campus lost and found is doing · <%= stats.range.label %></p>
+
+    <nav class="rp-range" aria-label="Report period">
+      <% Object.keys(ranges).forEach(function (key) { %>
+        <a href="/statistics?range=<%= key %>" class="<%= stats.range.key === key ? 'is-active' : '' %>" <% if (stats.range.key === key) { %>aria-current="page"<% } %>><%= ranges[key].label %></a>
+      <% }); %>
+    </nav>
+
+    <h2 class="rp-section">Your activity</h2>
+    <div class="rp-kpis">
+      <div class="rp-kpi"><span>Your reports</span><strong><%= m.total %></strong><small><%= m.lost %> lost · <%= m.found %> found</small></div>
+      <div class="rp-kpi"><span>Recovered</span><strong><%= m.resolved %></strong><small>Claimed or returned</small></div>
+      <div class="rp-kpi"><span>Still open</span><strong><%= m.unclaimed + m.pending %></strong><small>Waiting to be resolved</small></div>
+      <div class="rp-kpi"><span>Claims sent</span><strong><%= mine.claims.total %></strong><small><%= mine.claims.approved %> approved · <%= mine.claims.pending %> pending</small></div>
+    </div>
+
+    <div class="rp-grid">
+      <section class="rp-card">
+        <h3>Your reports by status</h3>
+        <p>Where your approved reports stand.</p>
+        <% if (myOpen) { %>
+          <% myRows.forEach(function (row) { %>
+            <div class="rp-bar-row">
+              <span class="rp-name"><%= row.label %></span>
+              <div class="rp-track"><div class="rp-fill rp-s-<%= row.key %>" data-w="<%= pct(row.value, myOpen) %>"></div></div>
+              <span class="rp-value"><%= row.value %></span>
+            </div>
+          <% }); %>
+        <% } else { %>
+          <p class="rp-empty">You have no approved reports in this period.</p>
+        <% } %>
+      </section>
+
+      <section class="rp-card">
+        <h3>More about your reports</h3>
+        <p>Review results, withdrawals and claims.</p>
+        <ul class="rp-list">
+          <li><span>Waiting for staff review</span><strong><%= m.awaiting %></strong></li>
+          <li><span>Not approved</span><strong><%= m.rejected %></strong></li>
+          <li><span>Lost reports you withdrew</span><strong><%= mine.withdrawn %></strong></li>
+          <li><span>"I found it" reports you sent</span><strong><%= m.responses %></strong></li>
+          <li><span>Claims rejected</span><strong><%= mine.claims.rejected %></strong></li>
+        </ul>
+      </section>
+    </div>
+
+    <h2 class="rp-section">Campus overview</h2>
+    <div class="rp-kpis">
+      <div class="rp-kpi"><span>Total reports</span><strong><%= o.total %></strong><small><%= o.lost %> lost · <%= o.found %> found</small></div>
+      <div class="rp-kpi"><span>Recovered</span><strong><%= o.resolved %></strong><small>Claimed or returned</small></div>
+      <div class="rp-kpi"><span>Recovery rate</span><strong><%= o.recoveryRate %>%</strong><small>Recovered out of all reports</small></div>
+      <div class="rp-kpi"><span>Still unclaimed</span><strong><%= o.unclaimed %></strong><small><%= o.pending %> with a claim pending</small></div>
+    </div>
+
+    <div class="rp-grid">
+      <section class="rp-card">
+        <h3>Campus reports by status</h3>
+        <p>Where every report on campus stands.</p>
+        <% if (o.total) { %>
+          <% statusRows.forEach(function (row) { %>
+            <div class="rp-bar-row">
+              <span class="rp-name"><%= row.label %></span>
+              <div class="rp-track"><div class="rp-fill rp-s-<%= row.key %>" data-w="<%= pct(row.value, o.total) %>"></div></div>
+              <span class="rp-value"><%= row.value %></span>
+            </div>
+          <% }); %>
+        <% } else { %>
+          <p class="rp-empty">No reports in this period.</p>
+        <% } %>
+      </section>
+
+      <section class="rp-card">
+        <h3>Lost vs found</h3>
+        <p>Share of each report type.</p>
+        <% if (o.total) { %>
+          <div class="rp-bar-row">
+            <span class="rp-name">Lost</span>
+            <div class="rp-track"><div class="rp-fill rp-lost" data-w="<%= pct(o.lost, o.total) %>"></div></div>
+            <span class="rp-value"><%= pct(o.lost, o.total) %>%</span>
+          </div>
+          <div class="rp-bar-row">
+            <span class="rp-name">Found</span>
+            <div class="rp-track"><div class="rp-fill rp-found" data-w="<%= pct(o.found, o.total) %>"></div></div>
+            <span class="rp-value"><%= pct(o.found, o.total) %>%</span>
+          </div>
+        <% } else { %>
+          <p class="rp-empty">No reports in this period.</p>
+        <% } %>
+      </section>
+
+      <section class="rp-card is-wide">
+        <h3>Reports per month</h3>
+        <p>The last six months, lost and found side by side.</p>
+        <div class="rp-trend">
+          <% stats.months.forEach(function (mo) { %>
+            <div class="rp-month">
+              <div class="rp-month-bars">
+                <span class="rp-lost" data-h="<%= Math.round((mo.lost / maxMonth) * 100) %>" title="Lost: <%= mo.lost %>"></span>
+                <span class="rp-found" data-h="<%= Math.round((mo.found / maxMonth) * 100) %>" title="Found: <%= mo.found %>"></span>
+              </div>
+              <small><%= mo.label %></small>
+              <b><%= mo.lost %> / <%= mo.found %></b>
+            </div>
+          <% }); %>
+        </div>
+        <div class="rp-legend"><span><i class="rp-lost"></i>Lost</span><span><i class="rp-found"></i>Found</span></div>
+      </section>
+
+      <section class="rp-card">
+        <h3>Reports by category</h3>
+        <p>Which kinds of items are reported most.</p>
+        <% if (stats.categories.length) { %>
+          <% stats.categories.forEach(function (c) { %>
+            <div class="rp-bar-row">
+              <span class="rp-name" title="<%= c.name %>"><%= c.name %></span>
+              <div class="rp-track">
+                <div class="rp-fill rp-lost" data-w="<%= Math.round((c.lost / maxCategory) * 100) %>"></div>
+                <div class="rp-fill rp-found" data-w="<%= Math.round((c.found / maxCategory) * 100) %>"></div>
+              </div>
+              <span class="rp-value"><%= c.total %></span>
+            </div>
+          <% }); %>
+          <div class="rp-legend"><span><i class="rp-lost"></i>Lost</span><span><i class="rp-found"></i>Found</span></div>
+        <% } else { %>
+          <p class="rp-empty">No reports in this period.</p>
+        <% } %>
+      </section>
+
+      <section class="rp-card">
+        <h3>Top locations</h3>
+        <p>Where items are most often reported.</p>
+        <% if (stats.locations.length) { %>
+          <% stats.locations.forEach(function (l) { %>
+            <div class="rp-bar-row">
+              <span class="rp-name" title="<%= l.name %>"><%= l.name %></span>
+              <div class="rp-track"><div class="rp-fill rp-found" data-w="<%= Math.round((l.total / maxLocation) * 100) %>"></div></div>
+              <span class="rp-value"><%= l.total %></span>
+            </div>
+          <% }); %>
+        <% } else { %>
+          <p class="rp-empty">No reports in this period.</p>
+        <% } %>
+      </section>
+    </div>
+
+    <p class="rp-foot">Campus numbers cover approved reports, including completed ones. Withdrawn reports are left out.</p>
+  </div>
+</section>
+<script>
+  // Apply bar sizes from data attributes (keeps EJS tags out of CSS).
+  document.querySelectorAll('[data-w]').forEach(function (el) { el.style.width = el.getAttribute('data-w') + '%'; });
+  document.querySelectorAll('[data-h]').forEach(function (el) { el.style.height = el.getAttribute('data-h') + '%'; });
+</script>
+<%- include('../partials/foot') %>

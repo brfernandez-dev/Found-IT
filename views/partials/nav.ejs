@@ -107,6 +107,9 @@
 
     <nav class="main-nav campus-nav" id="primary-nav" aria-label="Primary">
       <a href="/items" <% if (currentPath === '/items' || currentPath.indexOf('/items/') === 0) { %>aria-current="page"<% } %>>Campus board</a>
+      <% if (currentUser && currentUser.role !== 'staff') { %>
+        <a href="/statistics" <% if (currentPath === '/statistics') { %>aria-current="page"<% } %>>Statistics</a>
+      <% } %>
       <% if (currentUser && currentUser.role === 'staff') { %>
         <a href="/admin">Manage reports</a>
       <% } %>
