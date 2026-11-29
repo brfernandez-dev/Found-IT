@@ -395,3 +395,39 @@ button.is-loading::after,
     color: #5aa9f0;
   }
 }
+
+/* ---------- Dark mode: admin tables ----------
+   The striped (even) rows stay white and the cell text stays dark blue in
+   dark mode, which hides the text. Give rows and cells dark-mode colours. */
+:root[data-theme="dark"] .admin-table tbody tr:nth-child(even) {
+  background: #1b2a3a;
+}
+:root[data-theme="dark"] .admin-table tbody tr:hover {
+  background: #223548;
+}
+:root[data-theme="dark"] .admin-table td {
+  color: #c5d2de;
+}
+:root[data-theme="dark"] .admin-table .admin-report-meta {
+  color: #8da2b6;
+}
+:root[data-theme="dark"] .admin-table .admin-report-title:hover {
+  color: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .admin-table tbody tr:nth-child(even) {
+    background: #1b2a3a;
+  }
+  :root:not([data-theme="light"]) .admin-table tbody tr:hover {
+    background: #223548;
+  }
+  :root:not([data-theme="light"]) .admin-table td {
+    color: #c5d2de;
+  }
+  :root:not([data-theme="light"]) .admin-table .admin-report-meta {
+    color: #8da2b6;
+  }
+  :root:not([data-theme="light"]) .admin-table .admin-report-title:hover {
+    color: #ffffff;
+  }
+}
