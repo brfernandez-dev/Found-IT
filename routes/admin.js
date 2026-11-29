@@ -3,6 +3,7 @@ const express = require("express");
 const router = express.Router();
 
 const itemModel = require("../models/itemModel");
+const reportModel = require("../models/reportModel");
 const { requireLogin, requireStaff } = require("../middleware/auth");
 const { UserError } = require("../utils/errors");
 const { statusLabel } = require("../utils/status");
@@ -45,6 +46,23 @@ router.get("/campus-board", requireLogin, requireStaff, async (req, res, next) =
       filters,
       statuses: itemModel.STATUSES,
       categories: itemModel.CATEGORIES,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Statistical report: counts and trends for staff.
+router.get("/reports", requireLogin, requireStaff, async (req, res, next) => {
+  try {
+    const rangeKey = typeof req.query.range === "string" ? req.query.range : "all";
+    const stats = await reportModel.getStatistics(rangeKey);
+
+    res.render("admin/reports", {
+      title: "Reports",
+      stats,
+      ranges: reportModel.RANGES,
+      generatedAt: new Date(),
     });
   } catch (err) {
     next(err);

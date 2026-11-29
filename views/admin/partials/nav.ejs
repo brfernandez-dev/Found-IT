@@ -18,6 +18,10 @@
         <span class="admin-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg></span>
         <span>Report an item</span>
       </a>
+      <a class="admin-nav-link <%= currentPath === '/admin/reports' ? 'active' : '' %>" href="/admin/reports" <% if (currentPath === '/admin/reports') { %>aria-current="page"<% } %>>
+        <span class="admin-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+        <span>Reports</span>
+      </a>
       <a class="admin-nav-link <%= currentPath === '/admin/trash' ? 'active' : '' %>" href="/admin/trash"><span class="admin-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M6 7V4h12v3M5 7l1 13h12l1-13M9 11v5M15 11v5"/></svg></span><span>Trash</span></a>
       <a class="admin-nav-link <%= currentPath === '/notifications' || currentPath.indexOf('/notifications/') === 0 ? 'active' : '' %>" href="/notifications" <% if (currentPath === '/notifications' || currentPath.indexOf('/notifications/') === 0) { %>aria-current="page"<% } %>>
         <span class="admin-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span>
@@ -73,5 +77,5 @@
       <button class="admin-menu-toggle" type="button" aria-controls="admin-sidebar" aria-expanded="false" aria-label="Open navigation">
         <span aria-hidden="true">☰</span>
       </button>
-      <div class="admin-breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong><%= currentPath === '/admin/campus-board' || currentPath === '/items' ? 'Campus board' : currentPath === '/admin' ? 'Campus board' : currentPath === '/admin/trash' ? 'Trash' : currentPath === '/items/new' ? 'Report an item' : currentPath.indexOf('/items/') === 0 ? 'Report details' : currentPath === '/settings' ? 'Settings' : currentPath === '/notifications' ? 'Notifications' : currentPath === '/help' ? 'Help' : currentPath === '/about' ? 'About Found IT!' : currentPath === '/how-it-works' ? 'How it works' : 'Profile' %></strong></div>
+      <div class="admin-breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong><%= currentPath === '/admin/campus-board' || currentPath === '/items' ? 'Campus board' : currentPath === '/admin' ? 'Campus board' : currentPath === '/admin/reports' ? 'Reports' : currentPath === '/admin/trash' ? 'Trash' : currentPath === '/items/new' ? 'Report an item' : currentPath.indexOf('/items/') === 0 ? 'Report details' : currentPath === '/settings' ? 'Settings' : currentPath === '/notifications' ? 'Notifications' : currentPath === '/help' ? 'Help' : currentPath === '/about' ? 'About Found IT!' : currentPath === '/how-it-works' ? 'How it works' : 'Profile' %></strong></div>
     </header>
