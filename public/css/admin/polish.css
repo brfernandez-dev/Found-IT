@@ -1,35 +1,30 @@
 /* ==========================================================================
-   Found IT! — student polish layer
-   Loaded AFTER student/style.css. Everything here is additive: it refines
-   spacing, motion, focus, touch targets, the mobile menu, and the new home
-   sections without rewriting the main stylesheet.
+   Found IT! — admin polish layer
+   Loaded AFTER admin/admin.css. Additive only: focus, motion, dark-mode
+   consistency, mobile sidebar backdrop, and horizontally scrollable tables.
    ========================================================================== */
 
 :root {
   --ring: #2f8bea;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --shadow-lift: 0 12px 30px rgba(9, 46, 89, 0.14);
 }
 
-/* Explicit dark mode used pure black for both page and cards, so cards and
-   page merged together. Use the same navy palette as the OS-dark default. */
+/* Explicit dark mode used pure black for page and cards alike; match the
+   navy palette that the OS-dark default already uses. */
 :root[data-theme="dark"] {
   --bg: #091522;
   --surface: #102238;
   --ring: #6db6ff;
-  --shadow-lift: 0 12px 30px rgba(0, 0, 0, 0.45);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --ring: #6db6ff;
-    --shadow-lift: 0 12px 30px rgba(0, 0, 0, 0.45);
   }
 }
 
 /* ---------- Base ---------- */
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 96px;
   -webkit-text-size-adjust: 100%;
 }
 body {
@@ -45,34 +40,12 @@ img {
 }
 
 /* ---------- Accessibility ---------- */
-.skip-link {
-  position: absolute;
-  left: 12px;
-  top: -64px;
-  z-index: 1000;
-  padding: 10px 16px;
-  border-radius: 8px;
-  background: #092e59;
-  color: #fff;
-  font-weight: 700;
-  transition: top 0.15s var(--ease);
-}
-.skip-link:focus {
-  top: 12px;
-  color: #fff;
-  text-decoration: none;
-  outline: 3px solid #fff;
-  outline-offset: 2px;
-}
-#main-content:focus {
-  outline: none;
-}
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 3px solid var(--ring);
   outline-offset: 2px;
 }
 
-/* ---------- Buttons ---------- */
+/* ---------- Motion ---------- */
 .btn {
   transition:
     transform 0.18s var(--ease),
@@ -81,21 +54,13 @@ img {
     border-color 0.18s ease,
     color 0.18s ease;
 }
-.btn:hover {
-  box-shadow: 0 6px 16px rgba(9, 46, 89, 0.18);
-}
 .btn:active {
-  transform: translateY(0) scale(0.98);
-  box-shadow: none;
+  transform: scale(0.98);
 }
-.btn-light {
-  background: #fff;
-  color: #092e59;
-  border-color: #fff;
-}
-.btn-light:hover {
-  background: #eaf5ff;
-  color: #073b70;
+.admin-nav-link {
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease;
 }
 
 /* Submit buttons show progress after click (set by js/enhance.js) */
@@ -121,30 +86,6 @@ button.is-loading::after,
   to {
     transform: rotate(360deg);
   }
-}
-
-/* ---------- Cards ---------- */
-.item-card,
-.lost-found-card {
-  transition:
-    transform 0.22s var(--ease),
-    box-shadow 0.22s var(--ease),
-    border-color 0.22s ease;
-}
-@media (hover: hover) {
-  .item-card:hover,
-  .lost-found-card:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--shadow-lift);
-  }
-}
-.recent-grid .empty {
-  grid-column: 1 / -1;
-  padding: 36px 20px;
-  text-align: center;
-  border: 1px dashed var(--line);
-  border-radius: 14px;
-  background: var(--surface);
 }
 
 /* ---------- Flash messages ---------- */
@@ -174,9 +115,6 @@ button.is-loading::after,
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-}
-.pw-toggle:hover {
-  background: rgba(23, 102, 177, 0.1);
 }
 .has-pw-toggle input {
   padding-right: 64px !important;
@@ -211,174 +149,40 @@ button.is-loading::after,
   pointer-events: auto;
 }
 
-/* ---------- Home: steps + call to action ---------- */
-.home-section-head {
-  margin-bottom: 22px;
+/* ---------- Mobile sidebar backdrop (js/admin-sidebar.js) ---------- */
+.admin-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 19; /* just under .admin-sidebar (z-index: 20) */
+  background: rgba(9, 21, 34, 0.5);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
 }
-.home-section-head h2 {
-  margin: 8px 0 4px;
-}
-.home-cta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 34px 38px;
-  border-radius: 20px;
-  color: #fff;
-  background:
-    radial-gradient(circle at 90% 0%, rgba(255, 255, 255, 0.16), transparent 45%),
-    linear-gradient(135deg, #092e59 0%, #1766b1 100%);
-  box-shadow: var(--shadow-lift);
-}
-.home-cta h2 {
-  margin: 0 0 6px;
-  color: #fff;
-  font-size: clamp(22px, 3vw, 30px);
-  letter-spacing: -0.02em;
-}
-.home-cta p {
-  margin: 0;
-  max-width: 52ch;
-  color: rgba(255, 255, 255, 0.86);
-}
-.home-cta-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  flex-shrink: 0;
-}
-.home-cta .btn-campus-outline,
-.home-cta .btn-outline-light {
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.7);
-  background: transparent;
-}
-.home-cta .btn-outline-light:hover {
-  background: rgba(255, 255, 255, 0.14);
+.admin-backdrop.is-visible {
+  opacity: 1;
+  pointer-events: auto;
 }
 
-/* ---------- Error pages ---------- */
-.error-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 18px;
-}
-
-/* ---------- Mobile menu ---------- */
-.nav-toggle {
-  display: none;
-}
-
-@media (max-width: 820px) {
-  .student-area .campus-nav-row {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-height: 64px;
-  }
-
-  .js .nav-toggle {
-    display: inline-flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 5px;
-    width: 44px;
-    height: 44px;
-    padding: 0 11px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--surface);
-    cursor: pointer;
-  }
-  .nav-toggle-bar {
-    display: block;
-    width: 100%;
-    height: 2px;
-    border-radius: 2px;
-    background: #073b70;
-    transition:
-      transform 0.2s ease,
-      opacity 0.2s ease;
-  }
-  :root[data-theme="dark"] .nav-toggle-bar {
-    background: #e5e7eb;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .nav-toggle-bar {
-      background: #e5e7eb;
-    }
-  }
-  .nav-toggle[aria-expanded="true"] .nav-toggle-bar:nth-child(1) {
-    transform: translateY(7px) rotate(45deg);
-  }
-  .nav-toggle[aria-expanded="true"] .nav-toggle-bar:nth-child(2) {
-    opacity: 0;
-  }
-  .nav-toggle[aria-expanded="true"] .nav-toggle-bar:nth-child(3) {
-    transform: translateY(-7px) rotate(-45deg);
-  }
-
-  /* Collapsed by default only when JS can open it again */
-  .js .student-area .main-nav {
-    display: none;
-    width: 100%;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 4px;
-    padding: 8px 0 6px;
-    border-top: 1px solid var(--line);
-  }
-  .js .student-area .main-nav.is-open {
-    display: flex;
-  }
-  .student-area .main-nav > a:not(.btn) {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 10px 12px;
-    font-size: 15px;
-  }
-  .student-area .main-nav .btn,
-  .student-area .main-nav form {
-    width: 100%;
-  }
-  .student-area .main-nav .nav-user-label {
-    display: inline;
-  }
-  /* The dark-mode switch was hidden on small screens; bring it back here */
-  .student-area .main-nav .theme-toggle-btn {
-    display: inline-flex;
-  }
-
-  .home-cta {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 28px 24px;
-  }
-}
-
-/* ---------- Phones ---------- */
+/* ---------- Tables scroll sideways on narrow screens ---------- */
 @media (max-width: 760px) {
-  /* 16px stops iOS Safari from zooming in when a field is focused */
+  .admin-main table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
   input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
   select,
   textarea {
-    font-size: 16px;
+    font-size: 16px; /* prevents iOS zoom-on-focus */
   }
 }
 
-/* ---------- Touch devices ---------- */
 @media (pointer: coarse) {
-  .btn {
+  .btn,
+  .admin-nav-link {
     min-height: 44px;
-  }
-  .foot-links a {
-    display: inline-block;
-    padding: 8px 4px;
   }
 }
 
@@ -396,26 +200,10 @@ button.is-loading::after,
   }
 }
 
-/* ---------- Print ---------- */
 @media print {
-  .skip-link,
-  .nav-toggle,
-  .to-top {
+  .to-top,
+  .admin-backdrop {
     display: none !important;
-  }
-}
-
-/* ---------- Dark-mode contrast fix ----------
-   Section headings (e.g. "Recent campus reports") kept their light-mode navy
-   and nearly vanished on the dark background. */
-:root[data-theme="dark"] .student-area .section-head h2,
-:root[data-theme="dark"] .student-area .section-head h3 {
-  color: var(--ink);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .student-area .section-head h2,
-  :root:not([data-theme="light"]) .student-area .section-head h3 {
-    color: var(--ink);
   }
 }
 
@@ -552,305 +340,128 @@ button.is-loading::after,
   font-size: 14px;
 }
 
-/* ==========================================================================
-   Visual refinement (navy/blue theme kept)
-   Softer surfaces, rounder cards, clearer hierarchy, smoother hovers.
-   Purely additive: remove this block to go back to the previous look.
-   ========================================================================== */
 
-:root {
-  --radius-lg: 14px;
-  --shadow-soft: 0 1px 2px rgba(9, 46, 89, 0.05), 0 6px 18px rgba(9, 46, 89, 0.07);
+/* ---------- Admin home: "no photo" placeholder ----------
+   These three rules exist in admin.css only under .student-area, which the
+   admin shell never has, so the placeholder collapsed into the card corner. */
+.admin-shell .home-item-visual {
+  height: 170px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background: #f2f8fd;
+  border-bottom: 1px solid #e5eff7;
 }
-
-/* ---------- Typography ---------- */
-h1,
-h2,
-h3 {
-  letter-spacing: -0.02em;
-  text-wrap: balance;
+.admin-shell .home-item-visual img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
 }
-p {
-  text-wrap: pretty;
+.admin-shell .home-no-photo {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  border: 1px solid #d2e5f5;
+  background: #fff;
+  color: #0759a6;
+  font-size: 24px;
 }
-.section-head h2,
-.home-section-head h2 {
-  font-size: clamp(24px, 3vw, 32px);
-  font-weight: 750;
+.admin-shell .home-no-photo-label {
+  margin-left: 9px;
+  color: #6e8aa2;
+  font-size: 11px;
 }
-
-/* ---------- Header + navigation ---------- */
-.site-header {
-  position: sticky;
-  top: 0;
-  z-index: 60;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  -webkit-backdrop-filter: saturate(160%) blur(12px);
-  backdrop-filter: saturate(160%) blur(12px);
-  box-shadow: 0 1px 0 var(--line), 0 6px 20px rgba(9, 46, 89, 0.05);
+:root[data-theme="dark"] .admin-shell .home-item-visual {
+  background: #0f2236;
+  border-bottom-color: #294159;
 }
-.main-nav a:not(.btn) {
-  position: relative;
-  padding: 8px 12px;
-  border-radius: 999px;
-  transition: background-color 0.18s ease, color 0.18s ease;
-}
-.main-nav a:not(.btn):hover {
-  background: var(--lav);
-  color: var(--purple-2);
-  text-decoration: none;
-}
-.main-nav a[aria-current="page"]:not(.btn) {
-  background: var(--lav);
-  color: var(--purple-2);
-  font-weight: 650;
-}
-.brand-name {
-  letter-spacing: -0.01em;
-}
-
-/* ---------- Hero ---------- */
-.campus-hero {
-  isolation: isolate;
-}
-.campus-hero h1 {
-  letter-spacing: -0.03em;
-  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.25);
-}
-.campus-hero-actions .btn {
-  min-height: 48px;
-  padding-inline: 22px;
-  border-radius: 999px;
-}
-.campus-hero-note {
-  border-radius: var(--radius-lg);
-  backdrop-filter: blur(6px);
-}
-
-/* ---------- Search + filters ---------- */
-.search-bar {
-  padding: 18px 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-soft);
-}
-.search-bar input,
-.search-bar select {
-  min-height: 44px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--ink);
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
-}
-.search-bar input:focus,
-.search-bar select:focus {
-  border-color: var(--purple);
-  box-shadow: 0 0 0 3px rgba(23, 102, 177, 0.18);
-  outline: none;
-}
-.pill-filter {
-  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s var(--ease);
-}
-.pill-filter:hover {
-  border-color: var(--purple);
-  color: var(--purple-2);
-  text-decoration: none;
-  transform: translateY(-1px);
-}
-.pill-filter.active:hover {
-  color: #fff;
-}
-.count-note {
-  font-weight: 600;
-}
-
-/* ---------- Item cards (home + campus board) ---------- */
-.item-card {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-soft);
-}
-.item-card .item-thumb,
-.item-card .item-visual {
-  overflow: hidden;
-}
-.item-card .item-thumb img,
-.item-card .item-visual img {
-  transition: transform 0.45s var(--ease);
-}
-@media (hover: hover) {
-  .item-card:hover {
-    border-color: var(--lav-2);
-  }
-  .item-card:hover .item-thumb img,
-  .item-card:hover .item-visual img {
-    transform: scale(1.05);
-  }
-}
-.item-type-badge {
-  border-radius: 999px;
-  padding: 6px 12px;
-  backdrop-filter: blur(4px);
-}
-.item-status {
-  border-radius: 999px;
-  padding: 5px 10px;
-}
-.item-card h3,
-.lost-found-body h3 {
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-.item-card-footer {
-  border-top: 1px solid var(--line);
-}
-.item-view-link {
-  font-weight: 700;
-  transition: color 0.16s ease, gap 0.16s ease;
-}
-.item-card:hover .item-view-link {
-  color: var(--purple-2);
-}
-
-/* ---------- Steps / info cards ---------- */
-.step-card,
-.campus-step-card {
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  transition: transform 0.22s var(--ease), box-shadow 0.22s var(--ease);
-}
-@media (hover: hover) {
-  .step-card:hover {
-    transform: translateY(-3px);
-    box-shadow: var(--shadow-lift);
-  }
-}
-.step-num {
-  font-weight: 800;
-}
-
-/* ---------- Home call to action ---------- */
-.home-cta {
-  border-radius: 22px;
-}
-
-/* ---------- Detail page ---------- */
-.detail-card,
-.item-detail-card {
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-soft);
-}
-.detail-action {
-  border-radius: 12px;
-}
-
-/* ---------- Forms (report an item, claims, settings) ---------- */
-.report-card,
-.campus-settings-card,
-.profile-settings-card {
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-soft);
-}
-.report-card input:not([type="file"]):not([type="checkbox"]):not([type="radio"]),
-.report-card select,
-.report-card textarea,
-.campus-settings-card input,
-.campus-settings-card select,
-.campus-settings-card textarea {
-  border-radius: 10px;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
-}
-.report-card input:focus,
-.report-card select:focus,
-.report-card textarea:focus,
-.campus-settings-card input:focus,
-.campus-settings-card select:focus,
-.campus-settings-card textarea:focus {
-  border-color: var(--purple);
-  box-shadow: 0 0 0 3px rgba(23, 102, 177, 0.18);
-  outline: none;
-}
-
-/* ---------- Footer ---------- */
-.site-footer {
-  border-top: 1px solid var(--line);
-  background: linear-gradient(180deg, transparent, var(--lav) 220%);
-}
-.foot-links a {
-  transition: color 0.16s ease;
-}
-
-/* ---------- Scrollbar + selection ---------- */
-html {
-  scrollbar-color: var(--lav-2) transparent;
-}
-::selection {
-  background: #cfe2f5;
-  color: #092e59;
-}
-
-/* ---------- Dark mode for the refinements ---------- */
-:root[data-theme="dark"] {
-  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 22px rgba(0, 0, 0, 0.35);
-}
-:root[data-theme="dark"] .item-card:hover {
-  border-color: var(--lav-2);
-}
-:root[data-theme="dark"] .status-unclaimed {
-  background: #16314f;
-  color: #8cc4f5;
-}
-:root[data-theme="dark"] .step-card,
-:root[data-theme="dark"] .campus-step-card {
+:root[data-theme="dark"] .admin-shell .home-no-photo {
+  background: #12304d;
   border-color: #294159;
-  border-top-color: #d4a936;
-}
-:root[data-theme="dark"] .main-nav a:not(.btn):hover,
-:root[data-theme="dark"] .main-nav a[aria-current="page"]:not(.btn) {
-  color: #8cc4f5;
-}
-:root[data-theme="dark"] .item-card:hover .item-view-link {
-  color: #8cc4f5;
+  color: #5aa9f0;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 22px rgba(0, 0, 0, 0.35);
+  :root:not([data-theme="light"]) .admin-shell .home-item-visual {
+    background: #0f2236;
+    border-bottom-color: #294159;
   }
-  :root:not([data-theme="light"]) .item-card:hover {
-    border-color: var(--lav-2);
-  }
-  :root:not([data-theme="light"]) .status-unclaimed {
-    background: #16314f;
-    color: #8cc4f5;
-  }
-  :root:not([data-theme="light"]) .step-card,
-  :root:not([data-theme="light"]) .campus-step-card {
+  :root:not([data-theme="light"]) .admin-shell .home-no-photo {
+    background: #12304d;
     border-color: #294159;
-    border-top-color: #d4a936;
-  }
-  :root:not([data-theme="light"]) .main-nav a:not(.btn):hover,
-  :root:not([data-theme="light"]) .main-nav a[aria-current="page"]:not(.btn) {
-    color: #8cc4f5;
-  }
-  :root:not([data-theme="light"]) .item-card:hover .item-view-link {
-    color: #8cc4f5;
+    color: #5aa9f0;
   }
 }
 
-/* ---------- Respect reduced motion for the new effects ---------- */
-@media (prefers-reduced-motion: reduce) {
-  .item-card .item-thumb img,
-  .item-card .item-visual img,
-  .step-card,
-  .pill-filter {
-    transition: none;
+/* ---------- Dark mode: admin tables ----------
+   The striped (even) rows stay white and the cell text stays dark blue in
+   dark mode, which hides the text. Give rows and cells dark-mode colours. */
+:root[data-theme="dark"] .admin-table tbody tr:nth-child(even) {
+  background: #1b2a3a;
+}
+:root[data-theme="dark"] .admin-table tbody tr:hover {
+  background: #223548;
+}
+:root[data-theme="dark"] .admin-table td {
+  color: #c5d2de;
+}
+:root[data-theme="dark"] .admin-table .admin-report-meta {
+  color: #8da2b6;
+}
+:root[data-theme="dark"] .admin-table .admin-report-title:hover {
+  color: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .admin-table tbody tr:nth-child(even) {
+    background: #1b2a3a;
   }
-  .item-card:hover .item-thumb img,
-  .item-card:hover .item-visual img,
-  .step-card:hover,
-  .pill-filter:hover {
-    transform: none;
+  :root:not([data-theme="light"]) .admin-table tbody tr:hover {
+    background: #223548;
+  }
+  :root:not([data-theme="light"]) .admin-table td {
+    color: #c5d2de;
+  }
+  :root:not([data-theme="light"]) .admin-table .admin-report-meta {
+    color: #8da2b6;
+  }
+  :root:not([data-theme="light"]) .admin-table .admin-report-title:hover {
+    color: #ffffff;
+  }
+}
+
+/* ---------- Dark mode: page headers (Trash, Campus board, Notifications...) ----------
+   The shared header sets a white gradient *image*, and the dark rule only
+   changes background-color, so the header stayed white with light text. */
+:root[data-theme="dark"] .admin-page-header {
+  background-image: none;
+  background-color: #172330;
+  border-color: #2a3948;
+}
+:root[data-theme="dark"] .admin-page-header h1 {
+  color: #e1e8ef;
+}
+:root[data-theme="dark"] .admin-page-header p {
+  color: #94a3b8;
+}
+:root[data-theme="dark"] .admin-eyebrow {
+  color: #7db7ea;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .admin-page-header {
+    background-image: none;
+    background-color: #172330;
+    border-color: #2a3948;
+  }
+  :root:not([data-theme="light"]) .admin-page-header h1 {
+    color: #e1e8ef;
+  }
+  :root:not([data-theme="light"]) .admin-page-header p {
+    color: #94a3b8;
+  }
+  :root:not([data-theme="light"]) .admin-eyebrow {
+    color: #7db7ea;
   }
 }
