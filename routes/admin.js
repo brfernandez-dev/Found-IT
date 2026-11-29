@@ -4,6 +4,7 @@ const router = express.Router();
 
 const itemModel = require("../models/itemModel");
 const reportModel = require("../models/reportModel");
+const emailNotifications = require("../utils/emailNotifications");
 const { requireLogin, requireStaff } = require("../middleware/auth");
 const { UserError } = require("../utils/errors");
 const { statusLabel } = require("../utils/status");
@@ -197,6 +198,16 @@ router.post(
         req.session.user.id,
       );
 
+      // Email the student too (does not wait, and never blocks the review).
+      emailNotifications.reportReviewed({
+        userId: reviewed.reporterId,
+        decision,
+        kind,
+        title: reviewed.title,
+        note: reviewed.note,
+        itemId,
+      });
+
       req.flash(
         "success",
         decision === "approved"
@@ -249,6 +260,14 @@ router.post(
         claimId,
         req.session.user.id, // sender = the reviewing admin
       );
+
+      // Email the claimant: approved = the item is ready to be picked up.
+      emailNotifications.claimDecision({
+        userId: reviewed.claimantId,
+        decision,
+        title: reviewed.title,
+        itemId: reviewed.itemId,
+      });
 
       if (reviewed.completed) {
         await notificationModel.notifyStaff(

@@ -3,6 +3,7 @@ const router = express.Router();
 const path = require("path");
 const itemModel = require("../models/itemModel");
 const notificationModel = require("../models/notificationModel");
+const emailNotifications = require("../utils/emailNotifications");
 const messageModel = require("../models/messageModel");
 const { requireLogin, requireStaff } = require("../middleware/auth");
 const {
@@ -717,6 +718,17 @@ router.post("/:id(\\d+)/claim", requireLogin, async (req, res, next) => {
         claimId,
         userId, // sender = the student who submitted the claim
       );
+    }
+
+    // Emails (do not wait and never block the claim): a receipt for the
+    // claimant, and a heads-up for the person who found the item.
+    emailNotifications.claimReceived({ userId, title: item.title, claimId });
+    if (!isReporterOfItem(item, userId) && item.reporter_id) {
+      emailNotifications.claimOnYourItem({
+        userId: item.reporter_id,
+        title: item.title,
+        itemId,
+      });
     }
 
     // Notify staff so they can review the claim

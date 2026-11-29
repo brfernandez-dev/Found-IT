@@ -5,6 +5,9 @@ const router = express.Router();
 const userModel = require('../models/userModel');
 const { safeNext } = require('../utils/safeRedirect');
 const { DOMAIN_ERROR, isAllowedEmail } = require('../utils/emailDomain');
+const passwordResetModel = require('../models/passwordResetModel');
+const emailNotifications = require('../utils/emailNotifications');
+const { appUrl } = require('../utils/mailer');
  
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
@@ -132,6 +135,113 @@ router.post('/signup', async (req, res, next) => {
   }
 });
  
+// ---- Forgot / reset password (link sent by email) --------------------------
+const TOKEN_RE = /^[a-f0-9]{64}$/;
+
+function resetUnavailable(req, res, err) {
+  console.error('Password reset is unavailable:', err.message);
+  req.flash('error', 'Password reset is not available right now. Please try again later.');
+  return res.redirect(303, '/login');
+}
+
+router.get('/forgot-password', (req, res) => {
+  if (req.session.user) return res.redirect('/');
+  res.render('auth/forgot-password', { title: 'Forgot password' });
+});
+
+router.post('/forgot-password', async (req, res, next) => {
+  try {
+    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+
+    if (!EMAIL_RE.test(email) || email.length > 255) {
+      req.flash('error', 'Please enter a valid email address.');
+      return res.status(400).render('auth/forgot-password', { title: 'Forgot password' });
+    }
+
+    const user = await userModel.findByEmail(email);
+
+    // Same answer whether or not the email exists, so nobody can use this
+    // form to find out who has an account.
+    if (
+      user &&
+      (isAllowedEmail(email) || user.role === 'staff') &&
+      !(await passwordResetModel.recentlyRequested(user.id))
+    ) {
+      const token = await passwordResetModel.create(user.id);
+      emailNotifications.passwordReset({
+        email: user.email,
+        name: user.display_name,
+        link: appUrl() + '/reset-password/' + token,
+        minutes: passwordResetModel.EXPIRY_MINUTES,
+      });
+    }
+
+    req.flash(
+      'success',
+      'If that email is registered, we sent a password reset link. Please check your inbox and spam folder.'
+    );
+    return res.redirect(303, '/login');
+  } catch (err) {
+    if (err && err.code === 'ER_NO_SUCH_TABLE') return resetUnavailable(req, res, err);
+    return next(err);
+  }
+});
+
+router.get('/reset-password/:token', async (req, res, next) => {
+  try {
+    const token = String(req.params.token || '');
+    const valid = TOKEN_RE.test(token) && (await passwordResetModel.findValid(token));
+
+    if (!valid) {
+      req.flash('error', 'That reset link is invalid or has expired. Please request a new one.');
+      return res.redirect(303, '/forgot-password');
+    }
+
+    return res.render('auth/reset-password', { title: 'Choose a new password', token });
+  } catch (err) {
+    if (err && err.code === 'ER_NO_SUCH_TABLE') return resetUnavailable(req, res, err);
+    return next(err);
+  }
+});
+
+router.post('/reset-password/:token', async (req, res, next) => {
+  try {
+    const token = String(req.params.token || '');
+    const valid = TOKEN_RE.test(token) && (await passwordResetModel.findValid(token));
+
+    if (!valid) {
+      req.flash('error', 'That reset link is invalid or has expired. Please request a new one.');
+      return res.redirect(303, '/forgot-password');
+    }
+
+    const { password, confirm } = req.body;
+    const errors = [];
+
+    if (typeof password !== 'string' || password.length < MIN_PASSWORD) {
+      errors.push(`Password must be at least ${MIN_PASSWORD} characters.`);
+    }
+    if (typeof password === 'string' && Buffer.byteLength(password) > 72) {
+      errors.push('Password is too long (72 characters maximum).');
+    }
+    if (password !== confirm) errors.push('Passwords do not match.');
+
+    if (errors.length) {
+      req.flash('error', errors.join(' '));
+      return res.status(400).render('auth/reset-password', { title: 'Choose a new password', token });
+    }
+
+    const hash = await bcrypt.hash(password, 12);
+    await userModel.updatePasswordHash(valid.user_id, hash);
+    await passwordResetModel.closeAllForUser(valid.user_id);
+
+    req.flash('success', 'Your password was changed. Please log in with your new password.');
+    return res.redirect(303, '/login');
+  } catch (err) {
+    if (err && err.code === 'ER_NO_SUCH_TABLE') return resetUnavailable(req, res, err);
+    return next(err);
+  }
+});
+
 router.post('/logout', (req, res, next) => {
   const userId = req.session.user && req.session.user.id;
   if (userId) {
@@ -146,4 +256,3 @@ router.post('/logout', (req, res, next) => {
 });
  
 module.exports = router;
- 
