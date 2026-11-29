@@ -166,6 +166,33 @@ function claimDecision({ userId, decision, title, itemId }) {
   });
 }
 
+// 4. May posibleng match ang nawalang item ng student (auto-match).
+function possibleMatch({ userId, lostTitle, foundTitle, foundLocation, foundItemId }) {
+  return emailUser(userId, (user) => {
+    const url = itemLink(foundItemId);
+    const where = foundLocation ? ' sa <strong>' + esc(foundLocation) + '</strong>' : '';
+    return {
+      subject: 'May posibleng match ang nawala mong item: ' + lostTitle,
+      html: layout({
+        heading: 'May posibleng match ang nawala mong item!',
+        paragraphs: [
+          'Hi ' + esc(user.display_name) + ',',
+          'May nag-report ng nakitang item na mukhang tugma sa nawala mong <strong>' + esc(lostTitle) + '</strong>: <strong>' + esc(foundTitle) + '</strong>' + where + '.',
+          'Tingnan ang detalye at kung sa iyo ito, mag-submit ng claim. Maaaring hindi ito eksaktong tugma, kaya i-check muna ang litrato at description.',
+        ],
+        buttonText: 'Tingnan ang nakitang item',
+        buttonUrl: url,
+      }),
+      text: plain(
+        ['Hi ' + user.display_name + ',',
+         'May posibleng match ang nawala mong item! Ang "' + lostTitle + '" mo ay mukhang tugma sa nakitang "' + foundTitle + '"' + (foundLocation ? ' sa ' + foundLocation : '') + '.',
+         'Tingnan at mag-claim kung sa iyo ito.'],
+        url
+      ),
+    };
+  });
+}
+
 // Password reset link (the caller already has the person's email and name).
 async function passwordReset({ email, name, link, minutes }) {
   try {
@@ -198,4 +225,4 @@ async function passwordReset({ email, name, link, minutes }) {
   }
 }
 
-module.exports = { reportReviewed, claimOnYourItem, claimReceived, claimDecision, passwordReset };
+module.exports = { reportReviewed, claimOnYourItem, claimReceived, claimDecision, possibleMatch, passwordReset };

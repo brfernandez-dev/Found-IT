@@ -5,6 +5,7 @@ const router = express.Router();
 const itemModel = require("../models/itemModel");
 const reportModel = require("../models/reportModel");
 const emailNotifications = require("../utils/emailNotifications");
+const { notifyPossibleMatches } = require("../utils/autoMatch");
 const { requireLogin, requireStaff } = require("../middleware/auth");
 const { UserError } = require("../utils/errors");
 const { statusLabel } = require("../utils/status");
@@ -186,6 +187,10 @@ router.post(
 
       const kind = reviewed.type === "lost" ? "lost" : "found";
 
+            // Auto-match: kapag na-approve ang FOUND report, hanapin ang posibleng lost match.
+      if (decision === "approved" && reviewed.type === "found") {
+        notifyPossibleMatches(itemId);
+      }
       // Tell the student who posted it.
       await notificationModel.createNotification(
         reviewed.reporterId,

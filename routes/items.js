@@ -5,6 +5,8 @@ const itemModel = require("../models/itemModel");
 const notificationModel = require("../models/notificationModel");
 const emailNotifications = require("../utils/emailNotifications");
 const messageModel = require("../models/messageModel");
+const matchModel = require("../models/matchModel");
+const { notifyPossibleMatches } = require("../utils/autoMatch");
 const { requireLogin, requireStaff } = require("../middleware/auth");
 const {
   imageUpload,
@@ -247,7 +249,12 @@ router.post("/", requireLogin, upload, async (req, res, next) => {
         "success",
         "Your report was submitted and is waiting for admin approval. We will notify you once it is approved or rejected.",
       );
-    } else {
+        } else {
+      // Auto-match: published agad ang found report (staff ang nag-post).
+      if (data.type === "found" && !sourceLostItem) {
+        notifyPossibleMatches(id);
+      }
+
       req.flash(
         "success",
         data.type === "found"
@@ -515,10 +522,16 @@ router.get("/:id(\\d+)", async (req, res, next) => {
       return res.status(404).render("errors/404", { title: "Not found" });
     }
 
-    const [myClaim, allRelatedFound, timeline] = await Promise.all([
+      const canSeeMatches =
+      item.type === "lost" &&
+      item.approval_status === "approved" &&
+      (isStaff || (viewerId && isReporterOfItem(item, viewerId)));
+
+    const [myClaim, allRelatedFound, timeline, possibleMatches] = await Promise.all([
       viewerId ? itemModel.findClaimByUserAndItem(viewerId, item.id) : null,
       item.type === "lost" ? itemModel.findRelatedFoundItems(item.id) : [],
       itemModel.listTimeline(item.id),
+      canSeeMatches ? matchModel.listForLost(item.id) : [],
     ]);
 
     // A linked "I found this item" report is private: only staff, the
@@ -570,6 +583,7 @@ router.get("/:id(\\d+)", async (req, res, next) => {
         myClaim,
         claimThreads,
         relatedFoundItems,
+        possibleMatches,
         timeline,
         user: req.session.user,
         isReporter: req.session.user
