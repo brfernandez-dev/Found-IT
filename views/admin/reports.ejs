@@ -3,16 +3,49 @@
 <%- include('partials/flash') %>
 <%
   const o = stats.overview;
-  const pct = function (part, whole) { return whole ? Math.round((part / whole) * 100) : 0; };
-  const maxCategory = Math.max(1, ...stats.categories.map(function (c) { return c.total; }));
-  const maxLocation = Math.max(1, ...stats.locations.map(function (l) { return l.total; }));
-  const maxMonth = Math.max(1, ...stats.months.map(function (m) { return Math.max(m.lost, m.found); }));
-  const statusRows = [
-    { key: 'unclaimed', label: 'Unclaimed', value: o.unclaimed },
-    { key: 'pending', label: 'Pending', value: o.pending },
-    { key: 'claimed', label: 'Claimed', value: o.claimed },
-    { key: 'returned', label: 'Returned', value: o.returned }
-  ];
+  const rec = stats.recovery;
+
+  // "3d 4h", "5h 20m", "12m", or "-" when there is nothing to measure.
+  const fmtDuration = function (minutes) {
+    if (minutes === null || minutes === undefined) return '-';
+    const total = Math.max(0, Math.round(minutes));
+    const d = Math.floor(total / 1440);
+    const h = Math.floor((total % 1440) / 60);
+    const m = total % 60;
+    if (d > 0) return d + 'd ' + h + 'h';
+    if (h > 0) return h + 'h ' + m + 'm';
+    return m + 'm';
+  };
+
+  // Everything the charts need, as one JSON block (the "<" is escaped so
+  // text like a location name can never close the script tag).
+  const chartJson = JSON.stringify({
+    status: {
+      labels: ['Unclaimed', 'Pending', 'Claimed', 'Returned'],
+      values: [o.unclaimed, o.pending, o.claimed, o.returned]
+    },
+    type: { labels: ['Lost', 'Found'], values: [o.lost, o.found] },
+    months: {
+      labels: stats.months.map(function (m) { return m.label + ' ' + m.year; }),
+      lost: stats.months.map(function (m) { return m.lost; }),
+      found: stats.months.map(function (m) { return m.found; })
+    },
+    categories: {
+      labels: stats.categories.map(function (c) { return c.name; }),
+      lost: stats.categories.map(function (c) { return c.lost; }),
+      found: stats.categories.map(function (c) { return c.found; })
+    },
+    locations: {
+      labels: stats.locations.map(function (l) { return l.name; }),
+      values: stats.locations.map(function (l) { return l.total; })
+    },
+    recovery: {
+      labels: rec.buckets.map(function (b) { return b.label; }),
+      values: rec.buckets.map(function (b) { return b.total; })
+    }
+  }).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+
+  const monthsHaveData = stats.months.some(function (m) { return m.lost || m.found; });
 %>
 <style>
   .rp-range { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
@@ -71,6 +104,15 @@
     .rp-card, .rp-kpi { box-shadow: none; break-inside: avoid; }
     body { background: #fff; }
   }
+
+  /* Charts (Chart.js) */
+  .rp-chart { position: relative; height: 260px; }
+  .rp-chart.is-tall { height: 320px; }
+  .rp-chart canvas { max-width: 100%; }
+  .rp-chart-fallback { margin: 0; color: var(--muted); font-size: 14px; }
+  .rp-note { margin: 14px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+  .rp-split { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: center; }
+  @media (max-width: 860px) { .rp-split { grid-template-columns: 1fr; } }
 </style>
 <main class="admin-content admin-page admin-reports-page">
   <section class="admin-page-header admin-inner-page-header">
@@ -92,6 +134,7 @@
     <div class="rp-kpi"><span>Total reports</span><strong><%= o.total %></strong><small><%= o.lost %> lost · <%= o.found %> found</small></div>
     <div class="rp-kpi"><span>Recovered</span><strong><%= o.resolved %></strong><small>Claimed or returned</small></div>
     <div class="rp-kpi"><span>Recovery rate</span><strong><%= o.recoveryRate %>%</strong><small>Recovered out of all reports</small></div>
+    <div class="rp-kpi"><span>Avg. time to recover</span><strong><%= fmtDuration(rec.avgMinutes) %></strong><small><%= rec.count ? 'From posting to recovery · ' + rec.count + ' item' + (rec.count === 1 ? '' : 's') : 'No recovered items yet' %></small></div>
     <div class="rp-kpi"><span>Still unclaimed</span><strong><%= o.unclaimed %></strong><small><%= o.pending %> with a claim pending</small></div>
     <div class="rp-kpi"><span>Withdrawn</span><strong><%= stats.withdrawn %></strong><small>Lost reports withdrawn by owners</small></div>
   </section>
@@ -101,13 +144,7 @@
       <h2>Reports by status</h2>
       <p>Where every report stands right now.</p>
       <% if (o.total) { %>
-        <% statusRows.forEach(function (row) { %>
-          <div class="rp-bar-row">
-            <span class="rp-name"><%= row.label %></span>
-            <div class="rp-track"><div class="rp-fill rp-s-<%= row.key %>" data-w="<%= pct(row.value, o.total) %>"></div></div>
-            <span class="rp-value"><%= row.value %></span>
-          </div>
-        <% }); %>
+        <div class="rp-chart"><canvas id="chart-status" role="img" aria-label="Doughnut chart of reports by status"></canvas></div>
       <% } else { %>
         <p class="rp-empty">No reports in this period.</p>
       <% } %>
@@ -117,16 +154,7 @@
       <h2>Lost vs found</h2>
       <p>Share of each report type.</p>
       <% if (o.total) { %>
-        <div class="rp-bar-row">
-          <span class="rp-name">Lost</span>
-          <div class="rp-track"><div class="rp-fill rp-lost" data-w="<%= pct(o.lost, o.total) %>"></div></div>
-          <span class="rp-value"><%= pct(o.lost, o.total) %>%</span>
-        </div>
-        <div class="rp-bar-row">
-          <span class="rp-name">Found</span>
-          <div class="rp-track"><div class="rp-fill rp-found" data-w="<%= pct(o.found, o.total) %>"></div></div>
-          <span class="rp-value"><%= pct(o.found, o.total) %>%</span>
-        </div>
+        <div class="rp-chart"><canvas id="chart-type" role="img" aria-label="Doughnut chart of lost versus found reports"></canvas></div>
       <% } else { %>
         <p class="rp-empty">No reports in this period.</p>
       <% } %>
@@ -135,36 +163,18 @@
     <section class="rp-card is-wide">
       <h2>Reports per month</h2>
       <p>The last six months, lost and found side by side.</p>
-      <div class="rp-trend">
-        <% stats.months.forEach(function (m) { %>
-          <div class="rp-month">
-            <div class="rp-month-bars">
-              <span class="rp-lost" data-h="<%= Math.round((m.lost / maxMonth) * 100) %>" title="Lost: <%= m.lost %>"></span>
-              <span class="rp-found" data-h="<%= Math.round((m.found / maxMonth) * 100) %>" title="Found: <%= m.found %>"></span>
-            </div>
-            <small><%= m.label %></small>
-            <b><%= m.lost %> / <%= m.found %></b>
-          </div>
-        <% }); %>
-      </div>
-      <div class="rp-legend"><span><i class="rp-lost"></i>Lost</span><span><i class="rp-found"></i>Found</span></div>
+      <% if (monthsHaveData) { %>
+        <div class="rp-chart"><canvas id="chart-months" role="img" aria-label="Bar chart of lost and found reports per month"></canvas></div>
+      <% } else { %>
+        <p class="rp-empty">No reports in the last six months.</p>
+      <% } %>
     </section>
 
     <section class="rp-card">
       <h2>Reports by category</h2>
       <p>Which kinds of items are reported most.</p>
       <% if (stats.categories.length) { %>
-        <% stats.categories.forEach(function (c) { %>
-          <div class="rp-bar-row">
-            <span class="rp-name" title="<%= c.name %>"><%= c.name %></span>
-            <div class="rp-track">
-              <div class="rp-fill rp-lost" data-w="<%= Math.round((c.lost / maxCategory) * 100) %>"></div>
-              <div class="rp-fill rp-found" data-w="<%= Math.round((c.found / maxCategory) * 100) %>"></div>
-            </div>
-            <span class="rp-value"><%= c.total %></span>
-          </div>
-        <% }); %>
-        <div class="rp-legend"><span><i class="rp-lost"></i>Lost</span><span><i class="rp-found"></i>Found</span></div>
+        <div class="rp-chart is-tall"><canvas id="chart-categories" role="img" aria-label="Stacked bar chart of reports by category"></canvas></div>
       <% } else { %>
         <p class="rp-empty">No reports in this period.</p>
       <% } %>
@@ -174,15 +184,30 @@
       <h2>Top locations</h2>
       <p>Where items are most often reported.</p>
       <% if (stats.locations.length) { %>
-        <% stats.locations.forEach(function (l) { %>
-          <div class="rp-bar-row">
-            <span class="rp-name" title="<%= l.name %>"><%= l.name %></span>
-            <div class="rp-track"><div class="rp-fill rp-found" data-w="<%= Math.round((l.total / maxLocation) * 100) %>"></div></div>
-            <span class="rp-value"><%= l.total %></span>
-          </div>
-        <% }); %>
+        <div class="rp-chart is-tall"><canvas id="chart-locations" role="img" aria-label="Bar chart of the most common locations"></canvas></div>
       <% } else { %>
         <p class="rp-empty">No reports in this period.</p>
+      <% } %>
+    </section>
+
+    <section class="rp-card is-wide">
+      <h2>Time to recover</h2>
+      <p>How long recovered items waited, from the day the report was posted.</p>
+      <% if (rec.count) { %>
+        <div class="rp-split">
+          <div class="rp-chart"><canvas id="chart-recovery" role="img" aria-label="Bar chart of how long recovered items took"></canvas></div>
+          <ul class="rp-list">
+            <li><span>Average</span><strong><%= fmtDuration(rec.avgMinutes) %></strong></li>
+            <li><span>Fastest</span><strong><%= fmtDuration(rec.fastestMinutes) %></strong></li>
+            <li><span>Slowest</span><strong><%= fmtDuration(rec.slowestMinutes) %></strong></li>
+            <li><span>Average for lost reports</span><strong><%= fmtDuration(rec.lostAvgMinutes) %></strong></li>
+            <li><span>Average for found reports</span><strong><%= fmtDuration(rec.foundAvgMinutes) %></strong></li>
+            <li><span>Recovered items measured</span><strong><%= rec.count %></strong></li>
+          </ul>
+        </div>
+        <p class="rp-note">Measured from when the report was posted to when a claim was approved or staff marked the item claimed or returned. Older reports without a recorded date are skipped.</p>
+      <% } else { %>
+        <p class="rp-empty">No recovered items with a recorded date in this period yet.</p>
       <% } %>
     </section>
 
@@ -213,11 +238,179 @@
     </section>
   </div>
 
+  <p class="chart-fallback rp-chart-fallback" id="chart-fallback" hidden>The charts could not load. Check your internet connection and refresh the page. All the numbers are still shown in the cards above.</p>
+
   <p class="rp-foot">Generated <%= generatedAt.toLocaleString('en-PH') %>. Counts cover approved reports (including completed ones kept in Trash) and leave out withdrawn reports. Reports deleted from Trash after 30 days are no longer counted.</p>
 </main>
+
+<script type="application/json" id="report-data"><%- chartJson %></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <script>
-  // Apply bar sizes from data attributes (keeps EJS tags out of CSS).
-  document.querySelectorAll('[data-w]').forEach(function (el) { el.style.width = el.getAttribute('data-w') + '%'; });
-  document.querySelectorAll('[data-h]').forEach(function (el) { el.style.height = el.getAttribute('data-h') + '%'; });
+  (function () {
+    var dataEl = document.getElementById('report-data');
+    var fallback = document.getElementById('chart-fallback');
+    var canvases = document.querySelectorAll('.rp-chart canvas');
+
+    if (typeof Chart === 'undefined' || !dataEl) {
+      if (canvases.length && fallback) fallback.hidden = false;
+      return;
+    }
+
+    var D = JSON.parse(dataEl.textContent);
+    var charts = [];
+
+    var COLORS = {
+      lost: '#d4a936',
+      found: '#1766b1',
+      unclaimed: '#94a3b8',
+      pending: '#d4a936',
+      claimed: '#24639b',
+      returned: '#16a34a',
+      recovery: '#1766b1',
+      place: '#1766b1'
+    };
+
+    function css(name, fallbackValue) {
+      var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      return v || fallbackValue;
+    }
+
+    function pick(id) {
+      var el = document.getElementById(id);
+      return el ? el.getContext('2d') : null;
+    }
+
+    function build() {
+      charts.forEach(function (c) { c.destroy(); });
+      charts = [];
+
+      var text = css('--ink', '#0f172a');
+      var muted = css('--muted', '#64748b');
+      var grid = css('--line', '#e2e8f0');
+      var surface = css('--surface', '#ffffff');
+
+      Chart.defaults.color = muted;
+      Chart.defaults.borderColor = grid;
+      Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+
+      var legendBottom = { position: 'bottom', labels: { color: text, usePointStyle: true, boxWidth: 8 } };
+      var intTicks = { precision: 0, color: muted };
+
+      var ctx = pick('chart-status');
+      if (ctx) charts.push(new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: D.status.labels,
+          datasets: [{
+            data: D.status.values,
+            backgroundColor: [COLORS.unclaimed, COLORS.pending, COLORS.claimed, COLORS.returned],
+            borderColor: surface,
+            borderWidth: 3
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: legendBottom } }
+      }));
+
+      ctx = pick('chart-type');
+      if (ctx) charts.push(new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: D.type.labels,
+          datasets: [{
+            data: D.type.values,
+            backgroundColor: [COLORS.lost, COLORS.found],
+            borderColor: surface,
+            borderWidth: 3
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: legendBottom } }
+      }));
+
+      ctx = pick('chart-months');
+      if (ctx) charts.push(new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: D.months.labels,
+          datasets: [
+            { label: 'Lost', data: D.months.lost, backgroundColor: COLORS.lost, borderRadius: 6 },
+            { label: 'Found', data: D.months.found, backgroundColor: COLORS.found, borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: legendBottom },
+          scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: intTicks } }
+        }
+      }));
+
+      ctx = pick('chart-categories');
+      if (ctx) charts.push(new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: D.categories.labels,
+          datasets: [
+            { label: 'Lost', data: D.categories.lost, backgroundColor: COLORS.lost, borderRadius: 4 },
+            { label: 'Found', data: D.categories.found, backgroundColor: COLORS.found, borderRadius: 4 }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: legendBottom },
+          scales: {
+            x: { stacked: true, beginAtZero: true, ticks: intTicks },
+            y: { stacked: true, grid: { display: false } }
+          }
+        }
+      }));
+
+      ctx = pick('chart-locations');
+      if (ctx) charts.push(new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: D.locations.labels,
+          datasets: [{ label: 'Reports', data: D.locations.values, backgroundColor: COLORS.place, borderRadius: 6 }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true, ticks: intTicks }, y: { grid: { display: false } } }
+        }
+      }));
+
+      ctx = pick('chart-recovery');
+      if (ctx) charts.push(new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: D.recovery.labels,
+          datasets: [{ label: 'Items recovered', data: D.recovery.values, backgroundColor: COLORS.returned, borderRadius: 6 }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: intTicks } }
+        }
+      }));
+    }
+
+    build();
+
+    // Redraw with the right colours when the light/dark theme changes.
+    new MutationObserver(function () { window.setTimeout(build, 80); })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+    if (window.matchMedia) {
+      var mq = window.matchMedia('(prefers-color-scheme: dark)');
+      if (mq.addEventListener) mq.addEventListener('change', function () { window.setTimeout(build, 80); });
+    }
+
+    // Print with light colours so the page is readable on paper.
+    window.addEventListener('beforeprint', function () { charts.forEach(function (c) { c.resize(); }); });
+  })();
 </script>
 <%- include('partials/foot') %>
