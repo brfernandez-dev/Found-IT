@@ -49,6 +49,60 @@
       height: 175px;
     }
   }
+
+  /* Advanced filters + pagination */
+  .search-more {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+  }
+  .search-more > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    color: var(--purple-2);
+    font-size: 14px;
+    font-weight: 700;
+    list-style: none;
+  }
+  .search-more > summary::-webkit-details-marker { display: none; }
+  .search-more > summary::after { content: "▾"; font-size: 12px; transition: transform .18s ease; }
+  .search-more[open] > summary::after { transform: rotate(180deg); }
+  .search-more-badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--purple);
+    color: #fff;
+    font-size: 11px;
+  }
+  .search-more-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .search-more-grid label {
+    display: grid;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .search-more-grid input,
+  .search-more-grid select {
+    min-width: 0;
+    padding: 11px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 400;
+  }
+  .search-more-help { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 12px; }
+  .board-clear { margin-left: 4px; font-size: 13px; font-weight: 700; }
 </style>
 
 <%
@@ -69,7 +123,8 @@
       if (
         v !== undefined &&
         v !== null &&
-        v !== ''
+        v !== '' &&
+        !(k === 'sort' && v === 'newest')
       ) {
         parts.push(
           encodeURIComponent(k) +
@@ -215,6 +270,72 @@
 
       </div>
 
+      <% if (filters && filters.type) { %>
+        <input type="hidden" name="type" value="<%= filters.type %>">
+      <% } %>
+
+      <%
+        const advancedCount =
+          (filters.location ? 1 : 0) +
+          (filters.from ? 1 : 0) +
+          (filters.to ? 1 : 0) +
+          (filters.sort === 'oldest' ? 1 : 0);
+      %>
+
+      <details class="search-more" <%= advancedCount ? 'open' : '' %>>
+
+        <summary>
+          More filters
+          <% if (advancedCount) { %>
+            <span class="search-more-badge"><%= advancedCount %></span>
+          <% } %>
+        </summary>
+
+        <div class="search-more-grid">
+
+          <label>
+            Location
+            <input
+              type="text"
+              name="location"
+              list="board-locations"
+              maxlength="100"
+              placeholder="e.g. Library"
+              value="<%= filters.location || '' %>"
+            >
+            <datalist id="board-locations">
+              <% (locations || []).forEach(function (place) { %>
+                <option value="<%= place %>"></option>
+              <% }); %>
+            </datalist>
+          </label>
+
+          <label>
+            Date from
+            <input type="date" name="from" value="<%= filters.from || '' %>">
+          </label>
+
+          <label>
+            Date to
+            <input type="date" name="to" value="<%= filters.to || '' %>">
+          </label>
+
+          <label>
+            Sort by
+            <select name="sort">
+              <option value="newest" <%= filters.sort !== 'oldest' ? 'selected' : '' %>>Newest first</option>
+              <option value="oldest" <%= filters.sort === 'oldest' ? 'selected' : '' %>>Oldest first</option>
+            </select>
+          </label>
+
+          <p class="search-more-help">
+            The date is when the item was lost or found.
+          </p>
+
+        </div>
+
+      </details>
+
     </form>
 
 
@@ -229,7 +350,7 @@
         class="pill-filter <%= (filters && !filters.type)
           ? 'active'
           : '' %>"
-        href="<%= filterUrl({ type: '' }) %>"
+        href="<%= filterUrl({ type: '', page: '' }) %>"
       >
         All
       </a>
@@ -239,7 +360,7 @@
         class="pill-filter <%= (filters && filters.type === 'lost')
           ? 'active'
           : '' %>"
-        href="<%= filterUrl({ type: 'lost' }) %>"
+        href="<%= filterUrl({ type: 'lost', page: '' }) %>"
       >
         Lost
       </a>
@@ -249,16 +370,31 @@
         class="pill-filter <%= (filters && filters.type === 'found')
           ? 'active'
           : '' %>"
-        href="<%= filterUrl({ type: 'found' }) %>"
+        href="<%= filterUrl({ type: 'found', page: '' }) %>"
       >
         Found
       </a>
 
 
+      <%
+        const firstShown = total ? (page - 1) * pageSize + 1 : 0;
+        const lastShown = total ? firstShown + items.length - 1 : 0;
+        const anyFilter = !!(
+          filters.q || filters.type || filters.status || filters.category ||
+          filters.location || filters.from || filters.to || filters.sort === 'oldest'
+        );
+      %>
+
       <span class="count-note muted">
 
-        <%= items.length %>
-        result<%= items.length === 1 ? '' : 's' %>
+        <% if (total) { %>
+          Showing <%= firstShown %>–<%= lastShown %> of <%= total %>
+        <% } %>
+        result<%= total === 1 ? '' : 's' %>
+
+        <% if (anyFilter) { %>
+          <a class="board-clear" href="/items">Clear all</a>
+        <% } %>
 
       </span>
 
@@ -373,6 +509,11 @@
 
       </div>
 
+      <%- include('../partials/pagination', {
+        page: page,
+        pages: pages,
+        pageUrl: function (n) { return filterUrl({ page: n === 1 ? '' : n }); }
+      }) %>
 
     <% } %>
 

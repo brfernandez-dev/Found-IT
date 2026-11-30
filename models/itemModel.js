@@ -82,7 +82,25 @@ async function listTimeline(itemId) {
 // board, otherwise the same item would appear twice.
 const NOT_LINKED_FOUND = "NOT (item_type = 'found' AND related_item_id IS NOT NULL)";
 
-async function list({ type, status, category, q, limit = 60 } = {}) {
+// ---- Campus board search -------------------------------------------------
+const SORTS = {
+  newest: "created_at DESC, id DESC",
+  oldest: "created_at ASC, id ASC",
+};
+const PAGE_SIZE = 12;
+
+// Real calendar date in YYYY-MM-DD form (rejects 2026-02-31 and junk).
+function isValidDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+  const d = new Date(value + "T00:00:00Z");
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}
+
+// Build the WHERE part shared by list() and search(). Everything the person
+// typed goes into `params`, never into the SQL text.
+function buildBoardWhere({ type, status, category, q, location, from, to } = {}) {
   const where = ["trashed_at IS NULL", "approval_status = 'approved'", NOT_LINKED_FOUND];
   const params = [];
 
@@ -117,10 +135,33 @@ async function list({ type, status, category, q, limit = 60 } = {}) {
     params.push(like, like, like, like, like);
   }
 
-  const safeLimit = Math.max(1, Math.min(200, Number(limit) || 60));
+  if (location && location.trim()) {
+    where.push("location LIKE ?");
+    params.push("%" + escapeLike(location.trim().slice(0, 100)) + "%");
+  }
 
-  const sql = `
-    SELECT
+  // Date the item was lost or found (the "date reported" on the report).
+  let dateFrom = isValidDate(from) ? from : "";
+  let dateTo = isValidDate(to) ? to : "";
+
+  if (dateFrom && dateTo && dateFrom > dateTo) {
+    [dateFrom, dateTo] = [dateTo, dateFrom];
+  }
+
+  if (dateFrom) {
+    where.push("date_reported >= ?");
+    params.push(dateFrom);
+  }
+
+  if (dateTo) {
+    where.push("date_reported <= ?");
+    params.push(dateTo);
+  }
+
+  return { where, params };
+}
+
+const BOARD_COLUMNS = `
       id,
       reference_no,
       reporter_id,
@@ -138,15 +179,66 @@ async function list({ type, status, category, q, limit = 60 } = {}) {
       reporter_contact,
       created_at,
       updated_at
-    FROM items
-    ${where.length ? "WHERE " + where.join(" AND ") : ""}
-    ORDER BY created_at DESC
-    LIMIT ${safeLimit}
-  `;
+`;
 
-  const [rows] = await pool.execute(sql, params);
+async function list({ limit = 60, sort, ...filters } = {}) {
+  const { where, params } = buildBoardWhere(filters);
+  const safeLimit = Math.max(1, Math.min(200, Number(limit) || 60));
+  const orderBy = SORTS[sort] || SORTS.newest;
+
+  const [rows] = await pool.execute(
+    `SELECT ${BOARD_COLUMNS}
+     FROM items
+     WHERE ${where.join(" AND ")}
+     ORDER BY ${orderBy}
+     LIMIT ${safeLimit}`,
+    params,
+  );
 
   return rows;
+}
+
+// One page of results plus the numbers needed to draw the page links.
+async function search({ page = 1, pageSize = PAGE_SIZE, sort, ...filters } = {}) {
+  const { where, params } = buildBoardWhere(filters);
+  const size = Math.max(1, Math.min(60, Number(pageSize) || PAGE_SIZE));
+  const orderBy = SORTS[sort] || SORTS.newest;
+
+  const [countRows] = await pool.execute(
+    `SELECT COUNT(*) AS total FROM items WHERE ${where.join(" AND ")}`,
+    params,
+  );
+
+  const total = Number(countRows[0].total) || 0;
+  const pages = Math.max(1, Math.ceil(total / size));
+  const current = Math.min(Math.max(1, parseInt(page, 10) || 1), pages);
+  const offset = (current - 1) * size;
+
+  const [items] = await pool.execute(
+    `SELECT ${BOARD_COLUMNS}
+     FROM items
+     WHERE ${where.join(" AND ")}
+     ORDER BY ${orderBy}
+     LIMIT ${size} OFFSET ${offset}`,
+    params,
+  );
+
+  return { items, total, page: current, pages, pageSize: size };
+}
+
+// Most common places, used as suggestions in the location filter.
+async function listLocations(limit = 30) {
+  const [rows] = await pool.execute(
+    `SELECT location, COUNT(*) AS total
+     FROM items
+     WHERE trashed_at IS NULL AND approval_status = 'approved'
+       AND ${NOT_LINKED_FOUND} AND location <> ''
+     GROUP BY location
+     ORDER BY total DESC, location ASC
+     LIMIT ${Math.max(1, Math.min(100, Number(limit) || 30))}`,
+  );
+
+  return rows.map((row) => row.location);
 }
 
 // Find an item by ID
@@ -1036,6 +1128,9 @@ async function purgeExpiredTrash() {
 
 module.exports = {
   list,
+  search,
+  listLocations,
+  PAGE_SIZE,
   listTimeline,
   findById,
   findByIdIncludingTrash,

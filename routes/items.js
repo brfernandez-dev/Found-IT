@@ -4,6 +4,7 @@ const path = require("path");
 const itemModel = require("../models/itemModel");
 const notificationModel = require("../models/notificationModel");
 const emailNotifications = require("../utils/emailNotifications");
+const { readBoardFilters, boardQueryString } = require("../utils/boardFilters");
 const messageModel = require("../models/messageModel");
 const matchModel = require("../models/matchModel");
 const { notifyPossibleMatches } = require("../utils/autoMatch");
@@ -116,13 +117,7 @@ async function findLostItem(value) {
 // Browse items
 router.get("/", async (req, res, next) => {
   if (req.session.user && req.session.user.role === "staff") {
-    const query = new URLSearchParams();
-    for (const key of ["q", "type", "status", "category"]) {
-      const value =
-        typeof req.query[key] === "string" ? req.query[key].trim() : "";
-      if (value) query.set(key, value);
-    }
-    const suffix = query.toString();
+    const suffix = boardQueryString(req.query);
     return res.redirect(
       303,
       "/admin/campus-board" + (suffix ? "?" + suffix : ""),
@@ -130,24 +125,27 @@ router.get("/", async (req, res, next) => {
   }
 
   try {
-    const filters = {
-      q: typeof req.query.q === "string" ? req.query.q : "",
-      type: typeof req.query.type === "string" ? req.query.type : "",
-      status: typeof req.query.status === "string" ? req.query.status : "",
-      category:
-        typeof req.query.category === "string" ? req.query.category : "",
-    };
+    const filters = readBoardFilters(req.query);
 
-    const [items, counts] = await Promise.all([
-      itemModel.list(filters),
+    const [result, counts, locations] = await Promise.all([
+      itemModel.search(filters),
       itemModel.counts(),
+      itemModel.listLocations(),
     ]);
+
+    // Show the page number that was really used (it is clamped to the last page).
+    filters.page = result.page;
 
     res.render("items/list", {
       title: "Browse items",
-      items,
+      items: result.items,
+      total: result.total,
+      page: result.page,
+      pages: result.pages,
+      pageSize: result.pageSize,
       counts,
       filters,
+      locations,
       categories: itemModel.CATEGORIES,
     });
   } catch (err) {

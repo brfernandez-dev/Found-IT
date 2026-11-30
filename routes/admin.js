@@ -5,6 +5,7 @@ const router = express.Router();
 const itemModel = require("../models/itemModel");
 const reportModel = require("../models/reportModel");
 const emailNotifications = require("../utils/emailNotifications");
+const { readBoardFilters, boardQueryString } = require("../utils/boardFilters");
 const { notifyPossibleMatches } = require("../utils/autoMatch");
 const { requireLogin, requireStaff } = require("../middleware/auth");
 const { UserError } = require("../utils/errors");
@@ -16,36 +17,35 @@ const { statusLabel } = require("../utils/status");
 
 // Keep the old URL working, but use Campus Board as the main admin page.
 router.get("/", requireLogin, requireStaff, (req, res) => {
-  const query = new URLSearchParams();
-  for (const key of ["q", "type", "status", "category"]) {
-    const value = typeof req.query[key] === "string" ? req.query[key].trim() : "";
-    if (value) query.set(key, value);
-  }
-  const suffix = query.toString();
+  const suffix = boardQueryString(req.query);
   return res.redirect(303, "/admin/campus-board" + (suffix ? "?" + suffix : ""));
 });
 
 router.get("/campus-board", requireLogin, requireStaff, async (req, res, next) => {
   try {
-    const filters = {
-      q: typeof req.query.q === "string" ? req.query.q.trim() : "",
-      type: typeof req.query.type === "string" ? req.query.type : "",
-      status: typeof req.query.status === "string" ? req.query.status : "",
-      category: typeof req.query.category === "string" ? req.query.category : "",
-    };
+    const filters = readBoardFilters(req.query);
 
-    const [items, counts, awaitingReview] = await Promise.all([
-      itemModel.list({ ...filters, limit: 200 }),
+    const [result, counts, awaitingReview, locations] = await Promise.all([
+      itemModel.search({ ...filters, pageSize: 20 }),
       itemModel.counts(),
       itemModel.countPendingReports(),
+      itemModel.listLocations(),
     ]);
+
+    // Show the page number that was really used (it is clamped to the last page).
+    filters.page = result.page;
 
     res.render("admin/campus-board", {
       awaitingReview,
       title: "Campus Board",
-      items,
+      items: result.items,
+      total: result.total,
+      page: result.page,
+      pages: result.pages,
+      pageSize: result.pageSize,
       counts,
       filters,
+      locations,
       statuses: itemModel.STATUSES,
       categories: itemModel.CATEGORIES,
     });

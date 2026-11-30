@@ -1,0 +1,48 @@
+<%
+  /* Page links for the campus board.
+     Locals: page (current), pages (total), pageUrl(n) -> link for page n. */
+  const shown = [];
+  for (let n = 1; n <= pages; n += 1) {
+    if (n === 1 || n === pages || Math.abs(n - page) <= 1) shown.push(n);
+  }
+  let last = 0;
+%>
+<% if (pages > 1) { %>
+<style>
+  .board-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 32px 0 8px; }
+  .board-page-link, .board-page-gap { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; padding: 0 14px; border-radius: 10px; font-size: 14px; font-weight: 650; }
+  .board-page-link { border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none; transition: background-color .16s ease, border-color .16s ease, color .16s ease; }
+  a.board-page-link:hover { border-color: var(--purple); color: var(--purple-2); text-decoration: none; }
+  .board-page-link.is-current { border-color: var(--purple); background: var(--purple); color: #fff; }
+  .board-page-link.is-disabled { opacity: .45; }
+  .board-page-gap { color: var(--muted); padding: 0 4px; min-width: 0; }
+  .board-page-status { width: 100%; margin: 6px 0 0; text-align: center; color: var(--muted); font-size: 13px; }
+</style>
+<nav class="board-pagination" aria-label="Pagination">
+
+  <% if (page > 1) { %>
+    <a class="board-page-link" href="<%= pageUrl(page - 1) %>" rel="prev">← Previous</a>
+  <% } else { %>
+    <span class="board-page-link is-disabled" aria-disabled="true">← Previous</span>
+  <% } %>
+
+  <% shown.forEach(function (n) { %>
+    <% if (last && n - last > 1) { %><span class="board-page-gap" aria-hidden="true">…</span><% } %>
+    <% if (n === page) { %>
+      <span class="board-page-link is-current" aria-current="page"><%= n %></span>
+    <% } else { %>
+      <a class="board-page-link" href="<%= pageUrl(n) %>" aria-label="Page <%= n %>"><%= n %></a>
+    <% } %>
+    <% last = n; %>
+  <% }); %>
+
+  <% if (page < pages) { %>
+    <a class="board-page-link" href="<%= pageUrl(page + 1) %>" rel="next">Next →</a>
+  <% } else { %>
+    <span class="board-page-link is-disabled" aria-disabled="true">Next →</span>
+  <% } %>
+
+  <p class="board-page-status">Page <%= page %> of <%= pages %></p>
+
+</nav>
+<% } %>

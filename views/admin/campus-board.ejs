@@ -95,6 +95,35 @@
        FILTERS
        ========================= -->
 
+  <%
+    function boardUrl(overrides) {
+      const merged = Object.assign({}, filters || {}, overrides || {});
+      const parts = [];
+
+      Object.keys(merged).forEach(function (k) {
+        const v = merged[k];
+
+        if (v !== undefined && v !== null && v !== '' && !(k === 'sort' && v === 'newest')) {
+          parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(v));
+        }
+      });
+
+      return '/admin/campus-board' + (parts.length ? '?' + parts.join('&') : '');
+    }
+
+    const firstShown = total ? (page - 1) * pageSize + 1 : 0;
+    const lastShown = total ? firstShown + items.length - 1 : 0;
+  %>
+
+  <style>
+    .admin-filters-more {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+  </style>
+
   <form
     class="admin-filters"
     method="GET"
@@ -175,6 +204,50 @@
       </select>
     </label>
 
+    <div class="admin-filters-more">
+
+      <label>
+        Location
+
+        <input
+          type="text"
+          name="location"
+          list="admin-board-locations"
+          maxlength="100"
+          value="<%= filters.location || '' %>"
+          placeholder="e.g. Library"
+        >
+
+        <datalist id="admin-board-locations">
+          <% (locations || []).forEach(function (place) { %>
+            <option value="<%= place %>"></option>
+          <% }); %>
+        </datalist>
+      </label>
+
+      <label>
+        Date from
+
+        <input type="date" name="from" value="<%= filters.from || '' %>">
+      </label>
+
+      <label>
+        Date to
+
+        <input type="date" name="to" value="<%= filters.to || '' %>">
+      </label>
+
+      <label>
+        Sort by
+
+        <select name="sort">
+          <option value="newest" <%= filters.sort !== 'oldest' ? 'selected' : '' %>>Newest first</option>
+          <option value="oldest" <%= filters.sort === 'oldest' ? 'selected' : '' %>>Oldest first</option>
+        </select>
+      </label>
+
+    </div>
+
     <div class="admin-filter-actions">
 
       <button
@@ -207,9 +280,10 @@
     </h2>
 
     <p class="muted">
-      <%= items.length %>
-      report<%= items.length === 1 ? '' : 's' %>
-      shown
+      <% if (total) { %>
+        Showing <%= firstShown %>–<%= lastShown %> of <%= total %>
+      <% } %>
+      report<%= total === 1 ? '' : 's' %>
     </p>
 
   </div>
@@ -342,6 +416,12 @@
       </table>
 
     </div>
+
+    <%- include('../partials/pagination', {
+      page: page,
+      pages: pages,
+      pageUrl: function (n) { return boardUrl({ page: n === 1 ? '' : n }); }
+    }) %>
 
 
   <% } else { %>
