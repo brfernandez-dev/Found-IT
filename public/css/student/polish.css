@@ -551,3 +551,36 @@ button.is-loading::after,
   color: var(--muted);
   font-size: 14px;
 }
+
+/* ---------- Dark-mode page banner fix ----------
+   .student-area .campus-page-hero forces a light gradient with dark text,
+   so in dark mode every page banner (Claim receipt, etc.) stayed bright
+   against the dark page. Give it dark-theme colors. */
+:root[data-theme="dark"] .student-area .campus-page-hero {
+  background: linear-gradient(135deg, #0b1d31 0%, #12304d 100%);
+  border-bottom-color: var(--line);
+}
+:root[data-theme="dark"] .student-area .campus-page-kicker {
+  color: #7dbcf5;
+}
+:root[data-theme="dark"] .student-area .campus-page-hero h1 {
+  color: #e7f1fb;
+}
+:root[data-theme="dark"] .student-area .campus-page-hero p {
+  color: #a9bdd0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .student-area .campus-page-hero {
+    background: linear-gradient(135deg, #0b1d31 0%, #12304d 100%);
+    border-bottom-color: var(--line);
+  }
+  :root:not([data-theme="light"]) .student-area .campus-page-kicker {
+    color: #7dbcf5;
+  }
+  :root:not([data-theme="light"]) .student-area .campus-page-hero h1 {
+    color: #e7f1fb;
+  }
+  :root:not([data-theme="light"]) .student-area .campus-page-hero p {
+    color: #a9bdd0;
+  }
+}
