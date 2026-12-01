@@ -36,6 +36,19 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
+body.student-area {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+  flex-direction: column;
+}
+body.student-area > .campus-interior-section,
+body.student-area > main {
+  flex: 1 0 auto;
+}
+body.student-area > .site-footer {
+  margin-top: auto;
+}
 img {
   max-width: 100%;
 }
