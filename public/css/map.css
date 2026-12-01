@@ -259,13 +259,25 @@ body.map-page {
     font-size: 22px;
   }
   .nexus-places-details[open] .nexus-places {
-    max-height: 52vh;
+    max-height: 80vh;
+    max-height: min(80vh, 460px);
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding-right: 4px;
+    padding-right: 8px;
   }
-  .nexus-place { min-height: 52px; }
+  .nexus-places-panel { padding: 16px; border-radius: 18px; }
+  .nexus-places-summary { padding: 2px 4px 16px; }
+  .nexus-places-heading { font-size: 22px; }
+  .nexus-places-hint { font-size: 15px; }
+  .nexus-places { gap: 10px; }
+  .nexus-place {
+    min-height: 64px;
+    padding: 12px 16px;
+    border-radius: 16px;
+  }
+  .nexus-place-name { font-size: 18px; font-weight: 700; }
   .nexus-place-counts { flex: none; }
+  .chip { padding: 6px 12px; font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .nexus-radar { animation: none; }
