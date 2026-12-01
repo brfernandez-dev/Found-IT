@@ -32,10 +32,7 @@ router.get("/campus-board", requireLogin, requireStaff, async (req, res, next) =
       itemModel.listLocations(),
     ]);
 
-    // Show the page number that was really used (it is clamped to the last page).
-    filters.page = result.page;
-
-    res.render("admin/campus-board", {
+    const pageData = {
       awaitingReview,
       title: "Campus Board",
       items: result.items,
@@ -44,11 +41,13 @@ router.get("/campus-board", requireLogin, requireStaff, async (req, res, next) =
       pages: result.pages,
       pageSize: result.pageSize,
       counts,
-      filters,
+      filters: { ...filters, page: result.page },
       locations,
       statuses: itemModel.STATUSES,
       categories: itemModel.CATEGORIES,
-    });
+    };
+
+    res.render("admin/campus-board", pageData);
   } catch (err) {
     next(err);
   }
