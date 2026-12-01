@@ -7,15 +7,15 @@
 
   // The map is the campus image itself (public/images/campus-map.jpg).
   // Places in data/campus-places.json use pixel positions: x from the left, y from the top.
-  var IMG_W = 1632;
-  var IMG_H = 616;
+  var IMG_W = 830;
+  var IMG_H = 2201;
   var BOUNDS = [[0, 0], [IMG_H, IMG_W]];
   function toLatLng(x, y) { return [IMG_H - y, x]; }
 
   var map = L.map(el, {
     crs: L.CRS.Simple,
     minZoom: -2,
-    maxZoom: 2,
+    maxZoom: 1.5,
     zoomSnap: 0.25,
     zoomControl: true,
     scrollWheelZoom: false,
@@ -26,9 +26,14 @@
   L.imageOverlay('/images/campus-map.jpg', BOUNDS, {
     attribution: 'Campus imagery © Google, Maxar'
   }).addTo(map);
-  map.fitBounds(BOUNDS);
-  map.setMaxBounds([[-120, -200], [IMG_H + 120, IMG_W + 200]]);
-  window.addEventListener('resize', function () { map.invalidateSize(); map.fitBounds(BOUNDS); });
+  // Tall picture: fit the width and start in the middle (the grounds); drag to see the rest.
+  function fitWidth() {
+    var z = Math.log(el.clientWidth / IMG_W) / Math.LN2;
+    map.setView(toLatLng(IMG_W / 2, IMG_H / 2), Math.min(Math.max(z, -2), 1), { animate: false });
+  }
+  fitWidth();
+  map.setMaxBounds([[-150, -200], [IMG_H + 150, IMG_W + 200]]);
+  window.addEventListener('resize', function () { map.invalidateSize(); fitWidth(); });
 
   // Tap/click twice or use the buttons to zoom; scroll wheel only after focusing the map
   el.addEventListener('focus', function () { map.scrollWheelZoom.enable(); });
@@ -185,7 +190,7 @@
     var m = markers[id];
     if (!m) return;
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    map.flyTo(m.getLatLng(), 0.5, { duration: 0.8 });
+    map.flyTo(m.getLatLng(), 0.75, { duration: 0.8 });
     m.openPopup();
   });
 

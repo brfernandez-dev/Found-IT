@@ -60,7 +60,7 @@ body.map-page {
   border-radius: 12px;
   border: 1px solid #d3e3f0;
 }
-.nexus-map { height: 430px; background: #cfe2f5; }
+.nexus-map { height: 640px; background: #cfe2f5; }
 
 /* radar sweep */
 .nexus-radar {
@@ -189,7 +189,7 @@ body.map-page {
   .nexus-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .nexus-stat-wide { grid-column: 1 / -1; }
   .nexus-grid { grid-template-columns: minmax(0, 1fr); }
-  .nexus-map { height: 58vh; min-height: 340px; }
+  .nexus-map { height: 70vh; min-height: 380px; }
   .nexus-toggle { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
