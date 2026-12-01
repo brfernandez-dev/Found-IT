@@ -15,7 +15,6 @@
   .student-area {
     --m-gap: 16px;
     --m-radius: 16px;
-    --m-navrail: 42px;
   }
   .student-area .container {
     padding-left: 16px;
@@ -32,12 +31,10 @@
   .student-area .campus-interior-section {
     padding-top: 18px;
   }
-  /* Keep the bubble navigation close to the page content. */
+  /* The bottom dock overlays the page, so keep content clear of it. */
   .student-area.has-tabbar {
-    padding-left: calc(var(--m-navrail) + env(safe-area-inset-left, 0px));
-  }
-  .student-area.has-tabbar .container {
     padding-left: 0;
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
   }
 
   /* ---------- Header ---------- */
@@ -547,20 +544,21 @@
     gap: 4px 18px;
   }
 
-  /* ---------- Left-side quick navigation ---------- */
+  /* ---------- Bottom quick navigation ---------- */
   .mobile-tabbar {
     position: fixed;
-    top: 50%;
-    left: env(safe-area-inset-left, 0px);
+    left: 50%;
     right: auto;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
     z-index: 70;
     display: flex;
-    width: 42px;
+    width: min(420px, calc(100vw - 20px));
     height: auto;
-    flex-direction: column;
-    align-items: stretch;
-    padding: 6px 2px;
-    transform: translateY(-50%);
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-around;
+    padding: 6px;
+    transform: translateX(-50%);
     background: color-mix(in srgb, var(--surface) 94%, transparent);
     -webkit-backdrop-filter: saturate(1.4) blur(12px);
     backdrop-filter: saturate(1.4) blur(12px);
@@ -571,7 +569,8 @@
   .mobile-tabbar a {
     position: relative;
     display: flex;
-    width: 100%;
+    min-width: 0;
+    flex: 1;
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -630,8 +629,8 @@
   }
   .mobile-tabbar .tab-badge {
     position: absolute;
-    top: 1px;
-    right: 0;
+    top: 5px;
+    right: 8px;
     min-width: 14px;
     height: 14px;
     padding: 0 4px;
