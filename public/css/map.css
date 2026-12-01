@@ -7,6 +7,7 @@ body.map-page {
   gap: 18px;
   padding-top: 20px;
   padding-bottom: 32px;
+  font-family: inherit;
 }
 .nexus-panel {
   min-width: 0;
@@ -20,8 +21,9 @@ body.map-page {
 .nexus h2 {
   margin: 0 0 6px;
   color: var(--ink);
-  font-family: Georgia, "Times New Roman", serif;
-  letter-spacing: -0.01em;
+  font-family: inherit;
+  letter-spacing: -0.02em;
+  font-weight: 750;
 }
 .nexus h1 { font-size: 34px; line-height: 1.1; }
 .nexus h2 { font-size: 20px; }
@@ -114,15 +116,25 @@ body.map-page {
 /* pins */
 .pin-wrap { background: transparent; border: 0; }
 .pin {
+  position: relative;
   display: grid;
   place-items: center;
   width: 30px;
   height: 30px;
-  border: 3px solid #fff;
-  border-radius: 50%;
+  margin: 2px auto 0;
+  border: 2px solid #fff;
+  border-radius: 50% 50% 50% 0;
   color: #fff;
-  font: 700 12px/1 system-ui, sans-serif;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  transform: rotate(-45deg);
+}
+.pin-count {
+  display: block;
+  transform: rotate(45deg);
 }
 .pin-popup strong { display: block; margin-bottom: 4px; }
 .pin-popup ul { margin: 0; padding-left: 16px; }
@@ -148,11 +160,12 @@ body.map-page {
   display: block;
   margin-bottom: 4px;
   color: var(--ink);
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 20px;
+  font-family: inherit;
+  font-size: 18px;
   font-weight: 700;
+  line-height: 1.2;
 }
-.nexus-places-hint { color: var(--muted); font-size: 12px; }
+.nexus-places-hint { color: var(--muted); font-size: 13px; line-height: 1.4; }
 .nexus-places-arrow {
   flex: none;
   width: 10px;
@@ -185,7 +198,7 @@ body.map-page {
   cursor: pointer;
 }
 .nexus-place:hover { border-color: var(--purple); }
-.nexus-place-name { min-width: 0; font-weight: 650; }
+.nexus-place-name { min-width: 0; font-size: 15px; font-weight: 650; line-height: 1.35; }
 .nexus-place-counts { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .chip { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
 .chip-lost { background: #fee2e2; color: #b91c1c; }
@@ -234,11 +247,10 @@ body.map-page {
   .nexus-map { min-height: 200px; }
   .nexus-toggle { margin-left: 0; }
   .pin {
-    width: 24px;
-    height: 24px;
-    margin: 3px;
-    border-width: 2px;
-    font-size: 10px;
+    width: 28px;
+    height: 28px;
+    margin-top: 3px;
+    font-size: 11px;
   }
   .leaflet-control-zoom a {
     width: 40px;

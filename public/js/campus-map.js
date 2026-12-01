@@ -57,8 +57,13 @@
     var count = p.lost + p.found;
     var span = document.createElement('span');
     span.className = 'pin pin-' + stateOf(p);
-    span.textContent = count ? String(count) : '';
-    return L.divIcon({ html: span, className: 'pin-wrap', iconSize: [30, 30], iconAnchor: [15, 15] });
+    if (count) {
+      var label = document.createElement('span');
+      label.className = 'pin-count';
+      label.textContent = String(count);
+      span.appendChild(label);
+    }
+    return L.divIcon({ html: span, className: 'pin-wrap', iconSize: [34, 40], iconAnchor: [17, 38] });
   }
 
   function popupFor(p) {

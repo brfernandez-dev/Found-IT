@@ -15,7 +15,7 @@
   .student-area {
     --m-gap: 16px;
     --m-radius: 16px;
-    --m-navrail: 72px;
+    --m-navrail: 54px;
   }
   .student-area .container {
     padding-left: 16px;
@@ -29,9 +29,12 @@
   .student-area .campus-interior-section {
     padding-top: 18px;
   }
-  /* Keep the signed-in page clear of the fixed left navigation rail. */
+  /* Keep the bubble navigation close to the page content. */
   .student-area.has-tabbar {
     padding-left: calc(var(--m-navrail) + env(safe-area-inset-left, 0px));
+  }
+  .student-area.has-tabbar .container {
+    padding-left: 5px;
   }
 
   /* ---------- Header ---------- */
@@ -524,23 +527,22 @@
   .mobile-tabbar {
     position: fixed;
     top: 50%;
-    left: env(safe-area-inset-left, 0px);
+    left: calc(3px + env(safe-area-inset-left, 0px));
     right: auto;
     z-index: 70;
     display: flex;
-    width: 68px;
+    width: 48px;
     height: auto;
     flex-direction: column;
     align-items: stretch;
-    padding: 8px 6px;
+    padding: 7px 3px;
     transform: translateY(-50%);
-    background: color-mix(in srgb, var(--surface) 90%, transparent);
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
     -webkit-backdrop-filter: saturate(1.4) blur(12px);
     backdrop-filter: saturate(1.4) blur(12px);
     border: 1px solid var(--line);
-    border-left: 0;
-    border-radius: 0 20px 20px 0;
-    box-shadow: 6px 0 24px rgba(7, 39, 74, 0.12);
+    border-radius: 999px;
+    box-shadow: 0 8px 24px rgba(7, 39, 74, 0.18);
   }
   .mobile-tabbar a {
     position: relative;
@@ -549,11 +551,11 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    min-height: 60px;
-    border-radius: 14px;
+    gap: 2px;
+    min-height: 52px;
+    border-radius: 999px;
     color: var(--muted);
-    font-size: 9px;
+    font-size: 8px;
     font-weight: 650;
     line-height: 1;
     text-decoration: none;
@@ -563,8 +565,8 @@
     text-decoration: none;
   }
   .mobile-tabbar svg {
-    width: 23px;
-    height: 23px;
+    width: 20px;
+    height: 20px;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.8;
@@ -576,15 +578,7 @@
     background: var(--student-sky);
   }
   .mobile-tabbar a[aria-current="page"]::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 0;
-    width: 3px;
-    height: 24px;
-    transform: translateY(-50%);
-    border-radius: 0 4px 4px 0;
-    background: var(--purple);
+    content: none;
   }
   .mobile-tabbar .tab-report {
     justify-content: center;
@@ -594,8 +588,8 @@
     position: relative;
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
     background: linear-gradient(135deg, #1681cf, #0759a6);
     box-shadow:
@@ -603,8 +597,8 @@
       0 0 0 4px var(--surface);
   }
   .mobile-tabbar .tab-report .tab-fab svg {
-    width: 26px;
-    height: 26px;
+    width: 22px;
+    height: 22px;
     stroke-width: 2.2;
   }
   .mobile-tabbar .tab-report .tab-label {
@@ -612,17 +606,17 @@
   }
   .mobile-tabbar .tab-badge {
     position: absolute;
-    top: 4px;
-    right: 4px;
-    min-width: 16px;
-    height: 16px;
+    top: 1px;
+    right: 0;
+    min-width: 14px;
+    height: 14px;
     padding: 0 4px;
     border-radius: 8px;
     background: #e11d48;
     color: #fff;
     font-size: 10px;
     font-weight: 700;
-    line-height: 16px;
+    line-height: 14px;
     text-align: center;
   }
 }
