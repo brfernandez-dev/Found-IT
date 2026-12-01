@@ -557,12 +557,19 @@ router.get("/:id(\\d+)", async (req, res, next) => {
     const isFinder = Boolean(viewerId && isReporterOfItem(item, viewerId));
     const canSeeLinkedFoundMessages =
       isStaff || isFinder || isLostOwner;
-    const linkedFoundMessages =
-      isLinkedFound && linkedLostItem && canSeeLinkedFoundMessages
-        ? await linkedFoundMessageModel.listMessages(item.id)
-        : [];
+    let linkedFoundMessages = [];
+    let linkedFoundMessagesAvailable = true;
+    if (isLinkedFound && linkedLostItem && canSeeLinkedFoundMessages) {
+      const threadMessages = await linkedFoundMessageModel.listMessages(item.id);
+      if (threadMessages === null) {
+        linkedFoundMessagesAvailable = false;
+      } else {
+        linkedFoundMessages = threadMessages;
+      }
+    }
     const canSendLinkedFoundMessage =
       canSeeLinkedFoundMessages &&
+      linkedFoundMessagesAvailable &&
       item.status !== "returned" &&
       !item.trashed_at;
 
@@ -597,6 +604,7 @@ router.get("/:id(\\d+)", async (req, res, next) => {
         possibleMatches,
         timeline,
         linkedFoundMessages,
+        linkedFoundMessagesAvailable,
         canSeeLinkedFoundMessages,
         canSendLinkedFoundMessage,
         user: req.session.user,

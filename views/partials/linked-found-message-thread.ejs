@@ -16,6 +16,12 @@
     Do not share passwords, ID numbers, or account numbers.
   </p>
 
+  <% if (!messagesAvailable) { %>
+    <p class="cm-closed">
+      Messaging is not configured. Ask the site admin to run
+      <code>sql/migrations/011_linked_found_messages.sql</code>.
+    </p>
+  <% } else { %>
   <div class="cm-thread">
     <div class="cm-thread-head">
       <strong>
@@ -61,4 +67,5 @@
       <p class="cm-closed">This conversation is read-only because the report is closed.</p>
     <% } %>
   </div>
+  <% } %>
 </section>
