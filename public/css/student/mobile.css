@@ -137,11 +137,29 @@
   }
   .student-area .main-nav .theme-toggle-btn {
     display: inline-flex;
-    width: 44px;
-    min-width: 44px;
+    width: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    height: 40px;
+    padding: 0;
     align-self: flex-start;
     color: var(--ink);
     border-color: var(--line);
+  }
+  .student-area .main-nav .theme-toggle-btn .theme-mode-icon {
+    width: 18px;
+    height: 18px;
+  }
+  .switch {
+    width: 40px;
+    height: 22px;
+  }
+  .switch-thumb {
+    width: 16px;
+    height: 16px;
+  }
+  .switch input:checked + .switch-track + .switch-thumb {
+    transform: translateX(18px);
   }
   .student-area .main-nav .theme-toggle-btn:hover {
     color: var(--ink);
