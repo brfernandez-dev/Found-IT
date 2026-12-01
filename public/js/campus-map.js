@@ -3,14 +3,23 @@
 // Text is always added with textContent, never innerHTML.
 (function () {
   var el = document.getElementById('campus-map');
+  var placesDetails = document.getElementById('places-details');
+  if (placesDetails && window.matchMedia && window.matchMedia('(max-width: 820px)').matches) {
+    placesDetails.open = false;
+  }
   if (!el || typeof L === 'undefined') return;
 
-  // The map is the campus image itself (public/images/campus-map.jpg).
-  // Places in data/campus-places.json use pixel positions: x from the left, y from the top.
-  var IMG_W = 830;
-  var IMG_H = 2201;
+  // Place coordinates use the tall reference layout; the website image is rotated clockwise.
+  var SOURCE_W = 830;
+  var SOURCE_H = 2201;
+  var IMG_W = 1632;
+  var IMG_H = 616;
   var BOUNDS = [[0, 0], [IMG_H, IMG_W]];
-  function toLatLng(x, y) { return [IMG_H - y, x]; }
+  function toLatLng(x, y) {
+    var mapX = (SOURCE_H - y) * IMG_W / SOURCE_H;
+    var mapY = x * IMG_H / SOURCE_W;
+    return [IMG_H - mapY, mapX];
+  }
 
   var map = L.map(el, {
     crs: L.CRS.Simple,
@@ -26,10 +35,10 @@
   L.imageOverlay('/images/campus-map.jpg', BOUNDS, {
     attribution: 'Campus imagery © Google, Maxar'
   }).addTo(map);
-  // Tall picture: fit the width and start in the middle (the grounds); drag to see the rest.
+  // Fit the whole wide image and start in its center.
   function fitWidth() {
     var z = Math.log(el.clientWidth / IMG_W) / Math.LN2;
-    map.setView(toLatLng(IMG_W / 2, IMG_H / 2), Math.min(Math.max(z, -2), 1), { animate: false });
+    map.setView([IMG_H / 2, IMG_W / 2], Math.min(Math.max(z, -2), 1), { animate: false });
   }
   fitWidth();
   map.setMaxBounds([[-150, -200], [IMG_H + 150, IMG_W + 200]]);
@@ -210,8 +219,9 @@
   // for data/campus-places.json
   if (/[?&]pin=1\b/.test(location.search)) {
     map.on('click', function (e) {
-      var x = Math.round(e.latlng.lng);
-      var y = Math.round(IMG_H - e.latlng.lat);
+      var mapY = IMG_H - e.latlng.lat;
+      var x = Math.round(mapY * SOURCE_W / IMG_H);
+      var y = Math.round(SOURCE_H - e.latlng.lng * SOURCE_H / IMG_W);
       var box = document.createElement('div');
       box.textContent = '"x": ' + x + ', "y": ' + y;
       box.style.fontFamily = 'monospace';

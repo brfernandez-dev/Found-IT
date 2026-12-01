@@ -55,9 +55,15 @@
     </section>
 
     <section class="nexus-panel nexus-places-panel" aria-labelledby="places-title">
-      <h2 id="places-title">Places</h2>
-      <p class="nexus-note">Tap a place to zoom the map to it.</p>
-      <ul class="nexus-places" id="places-list">
+      <details class="nexus-places-details" id="places-details" open>
+        <summary class="nexus-places-summary">
+          <span>
+            <span class="nexus-places-heading" id="places-title">Places</span>
+            <span class="nexus-places-hint">Tap to see all campus locations</span>
+          </span>
+          <span class="nexus-places-arrow" aria-hidden="true"></span>
+        </summary>
+        <ul class="nexus-places" id="places-list">
         <% data.places.forEach(function (place) { %>
           <li>
             <button type="button" class="nexus-place" data-place="<%= place.id %>">
@@ -70,7 +76,8 @@
             </button>
           </li>
         <% }); %>
-      </ul>
+        </ul>
+      </details>
     </section>
   </div>
 
