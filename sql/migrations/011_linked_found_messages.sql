@@ -1,5 +1,4 @@
 -- Private messages between the owner of a lost report, its finder, and staff.
-USE `found_it`;
 
 CREATE TABLE IF NOT EXISTS `linked_found_messages` (
   `id` int(11) NOT NULL AUTO_INCREMENT,

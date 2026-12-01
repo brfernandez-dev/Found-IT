@@ -71,11 +71,13 @@ A campus Lost and Found website built with **Node.js, Express, EJS, and MySQL**.
 
    **Required for linked found-item conversations:** apply this migration to existing databases before deploying the updated site. Fresh installs already create the table from `sql/schema.sql`.
 
+   Run it against the same database configured by the deployed app's `DB_NAME`:
+
    ```bash
-   mysql -u root -p found_it < sql/migrations/011_linked_found_messages.sql
+   mysql -u YOUR_DB_USER -p YOUR_DB_NAME < sql/migrations/011_linked_found_messages.sql
    ```
 
-   (In phpMyAdmin: open the `found_it` database, choose the SQL tab, paste the file's contents and press Go.)
+   In phpMyAdmin, first select the database configured by `DB_NAME`, then run the migration in its SQL tab. The migration does not select a database itself, so it cannot silently create the table in a different schema.
 
 6. Start the website:
 
