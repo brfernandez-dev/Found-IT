@@ -12,6 +12,7 @@ const adminRoutes = require("./routes/admin");
 const authRoutes = require("./routes/auth");
 const settingsRoutes = require("./routes/settings");
 const notificationRoutes = require("./routes/notifications");
+const mapRoutes = require("./routes/map");
 const notificationModel = require("./models/notificationModel");
 const itemModel = require("./models/itemModel");
 const { exposeUser } = require("./middleware/auth");
@@ -244,6 +245,7 @@ app.get("/health", async (req, res) => {
 app.use("/admin", adminRoutes);
 app.use("/items", itemRoutes);
 app.use("/notifications", notificationRoutes);
+app.use("/map", mapRoutes);
 
 // =====================================================
 // 404 PAGE

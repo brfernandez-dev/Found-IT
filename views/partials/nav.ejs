@@ -110,6 +110,7 @@
       <% if (currentUser && currentUser.role === 'staff') { %>
         <a href="/admin">Manage reports</a>
       <% } %>
+      <a href="/map" <% if (currentPath === '/map') { %>aria-current="page"<% } %>>Campus map</a>
       <a href="/how-it-works" <% if (currentPath === '/how-it-works') { %>aria-current="page"<% } %>>How it works</a>
       <a href="/help" <% if (currentPath === '/help') { %>aria-current="page"<% } %>>Help</a>
       <% if (currentUser) { %>

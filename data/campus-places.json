@@ -1,0 +1,10 @@
+[
+  { "id": "main-gate", "name": "Main Gate", "aliases": ["gate", "entrance", "guard house", "guardhouse"], "lat": 13.40540, "lng": 123.37560 },
+  { "id": "admin-building", "name": "Administration Building", "aliases": ["admin", "registrar", "cashier", "president's office"], "lat": 13.40585, "lng": 123.37570 },
+  { "id": "library", "name": "Library", "aliases": ["learning resource center", "lrc"], "lat": 13.40610, "lng": 123.37610 },
+  { "id": "ccit", "name": "CCIT", "aliases": ["it building", "computer lab", "comlab", "ccs"], "lat": 13.40640, "lng": 123.37585 },
+  { "id": "canteen", "name": "Canteen", "aliases": ["cafeteria", "food court"], "lat": 13.40570, "lng": 123.37625 },
+  { "id": "gymnasium", "name": "Gymnasium", "aliases": ["gym", "covered court"], "lat": 13.40655, "lng": 123.37650 },
+  { "id": "oval", "name": "Oval", "aliases": ["grandstand", "track", "quadrangle", "quadrangle", "quad"], "lat": 13.40605, "lng": 123.37670 },
+  { "id": "guidance", "name": "Guidance Office", "aliases": ["guidance", "clinic", "osas", "student affairs"], "lat": 13.40560, "lng": 123.37595 }
+]
