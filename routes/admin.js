@@ -4,6 +4,7 @@ const router = express.Router();
 
 const itemModel = require("../models/itemModel");
 const reportModel = require("../models/reportModel");
+const mapModel = require("../models/mapModel");
 const emailNotifications = require("../utils/emailNotifications");
 const { readBoardFilters, boardQueryString } = require("../utils/boardFilters");
 const { notifyPossibleMatches } = require("../utils/autoMatch");
@@ -49,6 +50,15 @@ router.get("/campus-board", requireLogin, requireStaff, async (req, res, next) =
       statuses: itemModel.STATUSES,
       categories: itemModel.CATEGORIES,
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get("/map", requireLogin, requireStaff, async (req, res, next) => {
+  try {
+    const data = await mapModel.getMapData();
+    res.render("admin/map", { title: "Campus map", data });
   } catch (err) {
     next(err);
   }
