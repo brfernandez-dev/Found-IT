@@ -133,7 +133,7 @@ router.post(
           claim.id,
          req.session.user.id,
       );
-      
+
       }
 
       if (status === "returned") {
@@ -147,15 +147,19 @@ router.post(
             req.session.user.id,
           );
         }
-        if (item.reporter_id && (!approved || String(approved.user_id) !== String(item.reporter_id))) {
-          await notificationModel.createNotification(
-            item.reporter_id,
-            message + " Thank you for reporting it!",
-            itemId,
-            approved ? approved.claim_id : null,
-            req.session.user.id,
-          );
-        }
+    const shouldNotifyReporter =
+  item.reporter_id &&
+  (!approved || String(approved.user_id) !== String(item.reporter_id));
+
+if (shouldNotifyReporter) {
+  await notificationModel.createNotification(
+    item.reporter_id,
+    message + " Thank you for reporting it!",
+    itemId,
+    approved ? approved.claim_id : null,
+    req.session.user.id,
+  );
+}
       }
 
       req.flash("success", "Status changed to " + statusLabel(status) + ".");
