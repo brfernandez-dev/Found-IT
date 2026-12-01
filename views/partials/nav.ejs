@@ -81,7 +81,7 @@
       <div class="admin-breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong><%= currentPath === '/admin' ? 'Overview' : currentPath === '/admin/trash' ? 'Trash' : currentPath === '/items' ? 'Campus board' : currentPath === '/items/new' ? 'Report an item' : currentPath.indexOf('/items/') === 0 ? 'Report details' : currentPath === '/settings' ? 'Settings' : currentPath === '/notifications' ? 'Notifications' : currentPath === '/help' ? 'Help' : currentPath === '/about' ? 'About Found IT!' : currentPath === '/how-it-works' ? 'How it works' : 'Profile' %></strong></div>
     </header>
 <% } else { %>
-<script>document.documentElement.classList.add('js');document.body.classList.add('student-area');</script>
+<script>document.documentElement.classList.add('js');document.body.classList.add('student-area');<% if (currentUser) { %>document.body.classList.add('has-tabbar');<% } %></script>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <header class="site-header">
   <div class="campus-ribbon">
@@ -110,6 +110,7 @@
       <% if (currentUser && currentUser.role === 'staff') { %>
         <a href="/admin">Manage reports</a>
       <% } %>
+      <a href="/map" <% if (currentPath === '/map') { %>aria-current="page"<% } %>>Campus map</a>
       <a href="/how-it-works" <% if (currentPath === '/how-it-works') { %>aria-current="page"<% } %>>How it works</a>
       <a href="/help" <% if (currentPath === '/help') { %>aria-current="page"<% } %>>Help</a>
       <% if (currentUser) { %>
@@ -132,13 +133,20 @@
           <span class="nav-user-label"><%= currentUser.displayName %></span>
         </a>
         <a class="btn btn-primary" href="/items/new">Report an item</a>
-        <button type="button" class="btn btn-ghost theme-toggle-btn" data-theme-toggle aria-pressed="false" aria-label="Toggle dark mode">
-          <span data-theme-toggle-label>Dark mode</span>
+        <button type="button" class="btn btn-ghost theme-toggle-btn" data-theme-toggle aria-pressed="false" aria-label="Toggle light and dark mode">
+          <svg class="theme-mode-icon theme-mode-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 15.7A8.6 8.6 0 0 1 8.3 3.8 8.7 8.7 0 1 0 20.2 15.7Z"/></svg>
+          <svg class="theme-mode-icon theme-mode-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+          <span class="sr-only" data-theme-toggle-label>Dark mode</span>
         </button>
         <form method="post" action="/logout" class="inline-form">
           <button class="btn btn-ghost" type="submit">Log out</button>
         </form>
       <% } else { %>
+        <button type="button" class="btn btn-ghost theme-toggle-btn" data-theme-toggle aria-pressed="false" aria-label="Toggle light and dark mode">
+          <svg class="theme-mode-icon theme-mode-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 15.7A8.6 8.6 0 0 1 8.3 3.8 8.7 8.7 0 1 0 20.2 15.7Z"/></svg>
+          <svg class="theme-mode-icon theme-mode-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+          <span class="sr-only" data-theme-toggle-label>Dark mode</span>
+        </button>
         <a class="btn btn-ghost" href="/login">Log in</a>
         <a class="btn btn-primary" href="/signup">Create account</a>
       <% } %>
@@ -146,4 +154,29 @@
   </div>
 </header>
 <span id="main-content" tabindex="-1"></span>
+<% if (currentUser) { %>
+<nav class="mobile-tabbar" aria-label="Quick navigation">
+  <a href="/" <% if (currentPath === '/') { %>aria-current="page"<% } %>>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg>
+    <span>Home</span>
+  </a>
+  <a href="/items" <% if (currentPath === '/items' || (currentPath.indexOf('/items/') === 0 && currentPath !== '/items/new')) { %>aria-current="page"<% } %>>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/></svg>
+    <span>Board</span>
+  </a>
+  <a class="tab-report" href="/items/new" <% if (currentPath === '/items/new') { %>aria-current="page"<% } %> aria-label="Report an item">
+    <span class="tab-fab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
+    <span class="tab-label">Report</span>
+  </a>
+  <a href="/notifications" <% if (currentPath === '/notifications') { %>aria-current="page"<% } %>>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+    <span>Alerts</span>
+    <% if (typeof unreadNotificationCount !== 'undefined' && unreadNotificationCount > 0) { %><span class="tab-badge"><%= unreadNotificationCount > 9 ? '9+' : unreadNotificationCount %></span><% } %>
+  </a>
+  <a href="/profile" <% if (currentPath === '/profile' || currentPath === '/settings') { %>aria-current="page"<% } %>>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.7"/><path d="M4.5 20c.8-3.8 3.8-5.8 7.5-5.8s6.7 2 7.5 5.8"/></svg>
+    <span>Profile</span>
+  </a>
+</nav>
+<% } %>
 <% } %>

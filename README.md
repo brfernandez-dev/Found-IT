@@ -81,7 +81,7 @@ A campus Lost and Found website built with **Node.js, Express, EJS, and MySQL**.
 
 ## Environment variables
 
-Set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `PORT`, and `SESSION_SECRET` in `.env`. Never upload your real `.env` file to Git.
+Set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `PORT`, and `SESSION_SECRET` in `.env`. To deliver password-reset links and notification emails, also configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, and `APP_URL` using your email provider's SMTP settings. Some providers require an app password. `APP_URL` must be the public website URL when deployed. Never upload your real `.env` file to Git.
 
 ## Scope note
 

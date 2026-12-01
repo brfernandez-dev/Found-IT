@@ -53,4 +53,11 @@ async function closeAllForUser(userId) {
   );
 }
 
-module.exports = { create, findValid, recentlyRequested, closeAllForUser, EXPIRY_MINUTES };
+async function invalidate(token) {
+  await pool.execute(
+    'UPDATE password_resets SET used_at = NOW() WHERE token_hash = ? AND used_at IS NULL',
+    [hashToken(token)]
+  );
+}
+
+module.exports = { create, findValid, recentlyRequested, closeAllForUser, invalidate, EXPIRY_MINUTES };

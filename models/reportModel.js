@@ -16,6 +16,14 @@ const IN_SCOPE = `
   )
 `;
 
+// A report counts as "recovered" at the first moment a claim was approved or
+// staff marked the item as claimed/returned. These are the timeline messages
+// itemModel writes for the second case.
+const RECOVERY_MESSAGES = [
+  "The item was marked as claimed.",
+  "The item was marked as returned.",
+];
+
 // Allowed periods. Anything else falls back to "all".
 const RANGES = {
   "30": { days: 30, label: "Last 30 days" },
@@ -56,6 +64,31 @@ function lastSixMonths() {
   return months;
 }
 
+// Average is null when there is nothing to average, so the page can show "-".
+function minutesOrNull(value) {
+  return value === null || value === undefined ? null : Math.round(Number(value));
+}
+
+function buildRecovery(r) {
+  const count = num(r.total);
+
+  return {
+    count,
+    avgMinutes: count ? minutesOrNull(r.avg_minutes) : null,
+    fastestMinutes: count ? minutesOrNull(r.min_minutes) : null,
+    slowestMinutes: count ? minutesOrNull(r.max_minutes) : null,
+    lostAvgMinutes: minutesOrNull(r.lost_avg),
+    foundAvgMinutes: minutesOrNull(r.found_avg),
+    buckets: [
+      { label: "Under 1 day", total: num(r.b1) },
+      { label: "1-3 days", total: num(r.b2) },
+      { label: "3-7 days", total: num(r.b3) },
+      { label: "1-4 weeks", total: num(r.b4) },
+      { label: "Over 1 month", total: num(r.b5) },
+    ],
+  };
+}
+
 async function getStatistics(rangeKey) {
   const range = resolveRange(rangeKey);
   const since = range.since;
@@ -69,6 +102,7 @@ async function getStatistics(rangeKey) {
     [userRows],
     [reviewRows],
     [withdrawnRows],
+    [recoveryRows],
   ] = await Promise.all([
     pool.execute(
       `SELECT
@@ -146,6 +180,38 @@ async function getStatistics(rangeKey) {
        WHERE e.event_type = 'withdrawn' AND (? IS NULL OR e.created_at >= ?)`,
       [since, since],
     ),
+    // Time from posting a report to its recovery, for recovered reports that
+    // have a recorded date. Reports from before timelines existed are skipped.
+    pool.execute(
+      `SELECT
+         COUNT(*) AS total,
+         AVG(t.minutes) AS avg_minutes,
+         MIN(t.minutes) AS min_minutes,
+         MAX(t.minutes) AS max_minutes,
+         AVG(CASE WHEN t.item_type = 'lost' THEN t.minutes END) AS lost_avg,
+         AVG(CASE WHEN t.item_type = 'found' THEN t.minutes END) AS found_avg,
+         COALESCE(SUM(t.minutes < 1440), 0) AS b1,
+         COALESCE(SUM(t.minutes >= 1440 AND t.minutes < 4320), 0) AS b2,
+         COALESCE(SUM(t.minutes >= 4320 AND t.minutes < 10080), 0) AS b3,
+         COALESCE(SUM(t.minutes >= 10080 AND t.minutes < 43200), 0) AS b4,
+         COALESCE(SUM(t.minutes >= 43200), 0) AS b5
+       FROM (
+         SELECT i.item_type,
+                GREATEST(0, TIMESTAMPDIFF(MINUTE, i.created_at, r.recovered_at)) AS minutes
+         FROM items i
+         JOIN (
+           SELECT item_id, MIN(created_at) AS recovered_at
+           FROM item_events
+           WHERE event_type = 'claim_approved'
+              OR (event_type = 'status_changed' AND message IN (?, ?))
+           GROUP BY item_id
+         ) r ON r.item_id = i.id
+         WHERE ${IN_SCOPE}
+           AND i.status IN ('claimed', 'returned')
+           AND (? IS NULL OR i.created_at >= ?)
+       ) t`,
+      [RECOVERY_MESSAGES[0], RECOVERY_MESSAGES[1], since, since],
+    ),
   ]);
 
   const o = overviewRows[0] || {};
@@ -208,6 +274,7 @@ async function getStatistics(rangeKey) {
       rejected: num(r.rejected),
     },
     withdrawn: num((withdrawnRows[0] || {}).total),
+    recovery: buildRecovery(recoveryRows[0] || {}),
   };
 }
 

@@ -168,17 +168,21 @@ router.post('/forgot-password', async (req, res, next) => {
       !(await passwordResetModel.recentlyRequested(user.id))
     ) {
       const token = await passwordResetModel.create(user.id);
-      emailNotifications.passwordReset({
+      const emailSent = await emailNotifications.passwordReset({
         email: user.email,
         name: user.display_name,
         link: appUrl() + '/reset-password/' + token,
         minutes: passwordResetModel.EXPIRY_MINUTES,
       });
+      if (!emailSent) {
+        console.error('Password reset email delivery failed.');
+        await passwordResetModel.invalidate(token);
+      }
     }
 
     req.flash(
       'success',
-      'If that email is registered, we sent a password reset link. Please check your inbox and spam folder.'
+      "If that email is registered, a reset link will be sent. Please check your inbox and spam folder; if it doesn't arrive, contact support."
     );
     return res.redirect(303, '/login');
   } catch (err) {

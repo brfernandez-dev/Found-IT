@@ -1,0 +1,12 @@
+<%- include('partials/head') %>
+<%- include('partials/nav') %>
+<%- include('partials/flash') %>
+
+<main class="nexus admin-content admin-page admin-map-page">
+  <%- include('../map/content', { data: data }) %>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="/js/campus-map.js?v=2" defer></script>
+
+<%- include('partials/foot') %>
