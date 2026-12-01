@@ -69,6 +69,12 @@ A campus Lost and Found website built with **Node.js, Express, EJS, and MySQL**.
    mysql -u root -p found_it < sql/migrations/008_item_approval.sql
    ```
 
+   **Required for linked found-item conversations:** apply this migration to existing databases before deploying the updated site. Fresh installs already create the table from `sql/schema.sql`.
+
+   ```bash
+   mysql -u root -p found_it < sql/migrations/011_linked_found_messages.sql
+   ```
+
    (In phpMyAdmin: open the `found_it` database, choose the SQL tab, paste the file's contents and press Go.)
 
 6. Start the website:

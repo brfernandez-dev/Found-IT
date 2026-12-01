@@ -1216,6 +1216,15 @@
     </section>
 
     <%- include('../partials/claim-thread', { threads: claimThreads, user: user }) %>
+    <% if (linkedLostItem && canSeeLinkedFoundMessages) { %>
+      <%- include('../partials/linked-found-message-thread', {
+        item: item,
+        linkedLostItem: linkedLostItem,
+        messages: linkedFoundMessages,
+        canSend: canSendLinkedFoundMessage,
+        user: user
+      }) %>
+    <% } %>
 
     <!-- =================================================
          CLAIM FORM

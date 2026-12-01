@@ -1,0 +1,64 @@
+<%
+  const linkedViewerId = user ? String(user.id) : '';
+  const linkedIsOwner = String(linkedLostItem.reporter_id) === linkedViewerId;
+  const linkedIsFinder = String(item.reporter_id) === linkedViewerId;
+  const linkedSenderRole = function (message) {
+    if (message.sender_role === 'staff') return 'Admin';
+    if (String(message.sender_id) === String(item.reporter_id)) return 'Finder';
+    if (String(message.sender_id) === String(linkedLostItem.reporter_id)) return 'Item owner';
+    return '';
+  };
+%>
+<section class="claim-messages" id="linked-found-messages" aria-labelledby="linked-found-messages-heading">
+  <h2 id="linked-found-messages-heading">Messages about returning this item</h2>
+  <p class="claim-messages-intro">
+    This private conversation is shared with the item owner, finder, and admin staff.
+    Do not share passwords, ID numbers, or account numbers.
+  </p>
+
+  <div class="cm-thread">
+    <div class="cm-thread-head">
+      <strong>
+        <% if (linkedIsOwner) { %>
+          Message the finder
+        <% } else if (linkedIsFinder) { %>
+          Message the item owner
+        <% } else { %>
+          Finder and item owner conversation
+        <% } %>
+      </strong>
+    </div>
+
+    <ol class="cm-list" aria-live="polite">
+      <% if (!messages.length) { %>
+        <li class="cm-empty">No messages yet. Send a message to coordinate the item's safe return.</li>
+      <% } %>
+      <% messages.forEach(function (message) { %>
+        <% const isMine = String(message.sender_id) === linkedViewerId; %>
+        <li class="cm-msg <%= isMine ? 'is-mine' : 'is-theirs' %><%= message.sender_role === 'staff' ? ' is-staff' : '' %>">
+          <div class="cm-meta">
+            <strong><%= isMine ? 'You' : (message.sender_name || 'Former user') %></strong>
+            <% if (linkedSenderRole(message)) { %>
+              <span class="cm-role"><%= linkedSenderRole(message) %></span>
+            <% } %>
+          </div>
+          <p><%= message.body %></p>
+          <time datetime="<%= new Date(message.created_at).toISOString() %>"><%= new Date(message.created_at).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' }) %></time>
+        </li>
+      <% }); %>
+    </ol>
+
+    <% if (canSend) { %>
+      <form class="cm-form" method="POST" action="/items/<%= item.id %>/messages">
+        <label for="linked-found-message-body" class="cm-label">Write a message</label>
+        <textarea id="linked-found-message-body" name="body" rows="3" maxlength="1000" required placeholder="Coordinate a safe return of the item."></textarea>
+        <div class="cm-actions">
+          <span class="cm-hint">Max 1000 characters</span>
+          <button class="btn btn-primary" type="submit">Send message</button>
+        </div>
+      </form>
+    <% } else { %>
+      <p class="cm-closed">This conversation is read-only because the report is closed.</p>
+    <% } %>
+  </div>
+</section>

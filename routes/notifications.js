@@ -72,7 +72,14 @@ router.get("/:id(\\d+)/open", requireLogin, async (req, res, next) => {
         ? await itemModel.findByIdIncludingTrash(notification.item_id)
         : await itemModel.findById(notification.item_id);
 
-      if (item) return res.redirect("/items/" + item.id);
+      if (item) {
+        const isLinkedFoundMessage =
+          item.type === "found" &&
+          item.related_item_id &&
+          String(notification.message || "").startsWith("New return message about ");
+        const anchor = isLinkedFoundMessage ? "#linked-found-messages" : "";
+        return res.redirect(303, `/items/${item.id}${anchor}`);
+      }
     }
 
     // 2) Completed transactions move the item to Trash, so a student whose

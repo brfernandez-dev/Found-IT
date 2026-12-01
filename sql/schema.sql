@@ -93,6 +93,20 @@ CREATE TABLE `claim_messages` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
+-- Table: linked_found_messages (owner/finder conversation)
+-- --------------------------------------------------------
+CREATE TABLE `linked_found_messages` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `found_item_id` int(11) NOT NULL,
+  `sender_id` int(11) DEFAULT NULL,
+  `body` varchar(1000) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_linked_found_messages_item_created` (`found_item_id`, `created_at`),
+  KEY `idx_linked_found_messages_sender` (`sender_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
 -- Table: notifications
 -- --------------------------------------------------------
 CREATE TABLE `notifications` (
@@ -181,6 +195,18 @@ ALTER TABLE `items`
   ADD CONSTRAINT `fk_items_related`
   FOREIGN KEY (`related_item_id`)
   REFERENCES `items` (`id`)
+  ON DELETE SET NULL
+  ON UPDATE CASCADE;
+
+ALTER TABLE `linked_found_messages`
+  ADD CONSTRAINT `fk_linked_found_messages_item`
+  FOREIGN KEY (`found_item_id`)
+  REFERENCES `items` (`id`)
+  ON DELETE CASCADE
+  ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_linked_found_messages_sender`
+  FOREIGN KEY (`sender_id`)
+  REFERENCES `users` (`id`)
   ON DELETE SET NULL
   ON UPDATE CASCADE;
 

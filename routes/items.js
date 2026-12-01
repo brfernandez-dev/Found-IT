@@ -6,6 +6,7 @@ const notificationModel = require("../models/notificationModel");
 const emailNotifications = require("../utils/emailNotifications");
 const { readBoardFilters, boardQueryString } = require("../utils/boardFilters");
 const messageModel = require("../models/messageModel");
+const linkedFoundMessageModel = require("../models/linkedFoundMessageModel");
 const matchModel = require("../models/matchModel");
 const { notifyPossibleMatches } = require("../utils/autoMatch");
 const { requireLogin, requireStaff } = require("../middleware/auth");
@@ -553,6 +554,18 @@ router.get("/:id(\\d+)", async (req, res, next) => {
       }
     }
 
+    const isFinder = Boolean(viewerId && isReporterOfItem(item, viewerId));
+    const canSeeLinkedFoundMessages =
+      isStaff || isFinder || isLostOwner;
+    const linkedFoundMessages =
+      isLinkedFound && linkedLostItem && canSeeLinkedFoundMessages
+        ? await linkedFoundMessageModel.listMessages(item.id)
+        : [];
+    const canSendLinkedFoundMessage =
+      canSeeLinkedFoundMessages &&
+      item.status !== "returned" &&
+      !item.trashed_at;
+
     // On a lost report, the owner (and staff) see every linked found report;
     // a finder only sees the one they submitted; everyone else sees none.
     const relatedFoundItems =
@@ -583,6 +596,9 @@ router.get("/:id(\\d+)", async (req, res, next) => {
         relatedFoundItems,
         possibleMatches,
         timeline,
+        linkedFoundMessages,
+        canSeeLinkedFoundMessages,
+        canSendLinkedFoundMessage,
         user: req.session.user,
         isReporter: req.session.user
           ? isReporterOfItem(item, req.session.user.id)
@@ -595,6 +611,87 @@ router.get("/:id(\\d+)", async (req, res, next) => {
     );
   } catch (err) {
     next(err);
+  }
+});
+
+// Message the finder and owner on a found report linked to a lost report.
+router.post("/:id(\\d+)/messages", requireLogin, async (req, res, next) => {
+  const foundItemId = Number(req.params.id);
+  const backTo = `/items/${foundItemId}#linked-found-messages`;
+
+  try {
+    const user = req.session.user;
+    const isStaff = user.role === "staff";
+    const foundItem = isStaff
+      ? await itemModel.findByIdIncludingTrash(foundItemId)
+      : await itemModel.findById(foundItemId);
+
+    if (!foundItem || foundItem.type !== "found" || !foundItem.related_item_id) {
+      return res.status(404).render(
+        isStaff ? "admin/errors/404" : "errors/404",
+        { title: "Not found" },
+      );
+    }
+
+    const lostItem = await itemModel.findByIdIncludingTrash(
+      foundItem.related_item_id,
+    );
+    const isParticipant =
+      lostItem &&
+      (isReporterOfItem(foundItem, user.id) ||
+        isReporterOfItem(lostItem, user.id));
+
+    if (!lostItem || (!isStaff && !isParticipant)) {
+      return res.status(404).render(
+        isStaff ? "admin/errors/404" : "errors/404",
+        { title: "Not found" },
+      );
+    }
+
+    if (foundItem.status === "returned" || foundItem.trashed_at) {
+      req.flash("error", "This conversation is closed because the report is returned or in Trash.");
+      return res.redirect(303, backTo);
+    }
+
+    await linkedFoundMessageModel.addMessage(
+      foundItem.id,
+      user.id,
+      req.body.body,
+    );
+
+    const preview = String(foundItem.title || "").slice(0, 80);
+    const note = `New return message about '${preview}' from ${user.displayName}.`;
+    const recipients = new Set(
+      [foundItem.reporter_id, lostItem.reporter_id]
+        .filter(Boolean)
+        .map(String),
+    );
+    recipients.delete(String(user.id));
+
+    for (const recipientId of recipients) {
+      await notificationModel.createNotification(
+        Number(recipientId),
+        note,
+        foundItem.id,
+        null,
+        user.id,
+      );
+    }
+
+    if (!isStaff) {
+      await notificationModel.notifyStaff(
+        note,
+        foundItem.id,
+        null,
+        user.id,
+      );
+    }
+
+    return res.redirect(303, backTo);
+  } catch (err) {
+    return flashOrThrow(req, err, next, () =>
+      res.redirect(303, backTo),
+    );
   }
 });
 
