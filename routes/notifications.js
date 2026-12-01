@@ -51,6 +51,21 @@ router.get("/:id(\\d+)/open", requireLogin, async (req, res, next) => {
       await notificationModel.markAsRead(notification.id, userId);
     }
 
+    if (
+      notification.claim_id &&
+      !isStaff &&
+      String(notification.message || "").startsWith("New message about ")
+    ) {
+      const thread = await messageModel.findThread(notification.claim_id);
+
+      if (thread && messageModel.roleIn(thread, req.session.user)) {
+        return res.redirect(
+          303,
+          "/items/claims/" + notification.claim_id + "/messages",
+        );
+      }
+    }
+
     // 1) The item itself, if this user can still see it.
     if (notification.item_id) {
       const item = isStaff

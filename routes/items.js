@@ -860,6 +860,15 @@ router.post(
         );
       }
 
+      if (role !== "staff") {
+        await notificationModel.notifyStaff(
+          note,
+          thread.item_id,
+          claimId,
+          user.id,
+        );
+      }
+
       return res.redirect(303, backTo);
     } catch (err) {
       return flashOrThrow(req, err, next, () =>

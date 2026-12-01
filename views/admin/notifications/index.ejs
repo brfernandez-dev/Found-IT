@@ -110,6 +110,7 @@
           <p><strong>Identifying detail:</strong> <%= claim.distinguishing_detail %></p>
           <% if (claim.extra_info) { %><p><strong>Extra information:</strong> <%= claim.extra_info %></p><% } %>
           <div class="notification-actions">
+            <a class="btn btn-ghost" href="/items/<%= claim.item_id %>#claim-messages-<%= claim.id %>">Message claimant</a>
             <form method="POST" action="/admin/claims/<%= claim.id %>/review">
               <input type="hidden" name="decision" value="approved">
               <button class="btn btn-primary" type="submit">Approve claim</button>

@@ -80,7 +80,7 @@ async function getNotifications(userId, { unreadOnly = false } = {}) {
 // Find one notification, but only if it belongs to this user.
 async function findForUser(notificationId, userId) {
   const [rows] = await pool.execute(
-    `SELECT id, item_id, claim_id, is_read
+    `SELECT id, message, item_id, claim_id, is_read
      FROM notifications
      WHERE id = ? AND user_id = ?
      LIMIT 1`,
