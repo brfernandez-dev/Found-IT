@@ -9,9 +9,12 @@
 
   function setOpen(isOpen) {
     nav.classList.toggle('is-open', isOpen);
+    document.body.classList.toggle('mobile-nav-open', isOpen);
     toggle.setAttribute('aria-expanded', String(isOpen));
     toggle.setAttribute('aria-label', isOpen ? 'Close menu' : 'Open menu');
   }
+
+  setOpen(false);
 
   toggle.addEventListener('click', function () {
     setOpen(!nav.classList.contains('is-open'));

@@ -36,6 +36,7 @@
     const isDark = currentTheme() === 'dark';
     document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
       el.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+      el.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
       if (el.tagName === 'INPUT' && el.type === 'checkbox') {
         el.checked = isDark;
       }

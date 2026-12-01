@@ -1289,8 +1289,28 @@ body {
   white-space: nowrap;
 }
 .campus-nav .theme-toggle-btn {
-  padding: 9px 11px;
-  font-size: 12px;
+  display: inline-flex;
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.theme-mode-icon {
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.theme-mode-icon-sun {
+  display: none;
+}
+[data-theme-toggle][aria-pressed="true"] .theme-mode-icon-moon {
+  display: none;
+}
+[data-theme-toggle][aria-pressed="true"] .theme-mode-icon-sun {
+  display: block;
 }
 
 .campus-page-hero {
@@ -1702,9 +1722,6 @@ body {
     gap: 10px;
   }
   .nav-user-label {
-    display: none;
-  }
-  .campus-nav .theme-toggle-btn {
     display: none;
   }
 }

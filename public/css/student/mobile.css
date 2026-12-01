@@ -5,7 +5,7 @@
    Uses the existing colour tokens so dark mode keeps working.
    ========================================================= */
 
-/* The bottom tab bar only exists on phones */
+/* The signed-in quick-navigation rail only exists on phones. */
 .mobile-tabbar {
   display: none;
 }
@@ -15,7 +15,7 @@
   .student-area {
     --m-gap: 16px;
     --m-radius: 16px;
-    --m-tabbar: 64px;
+    --m-navrail: 72px;
   }
   .student-area .container {
     padding-left: 16px;
@@ -29,16 +29,16 @@
   .student-area .campus-interior-section {
     padding-top: 18px;
   }
-  /* room for the fixed tab bar (signed-in users only) */
+  /* Keep the signed-in page clear of the fixed left navigation rail. */
   .student-area.has-tabbar {
-    padding-bottom: calc(var(--m-tabbar) + env(safe-area-inset-bottom, 0px));
+    padding-left: calc(var(--m-navrail) + env(safe-area-inset-left, 0px));
   }
 
   /* ---------- Header ---------- */
   .student-area .site-header {
     position: sticky;
     top: 0;
-    z-index: 60;
+    z-index: 100;
     background: color-mix(in srgb, var(--surface) 92%, transparent);
     -webkit-backdrop-filter: saturate(1.4) blur(10px);
     backdrop-filter: saturate(1.4) blur(10px);
@@ -73,32 +73,76 @@
     border-color: transparent;
   }
 
-  /* menu opens as a floating panel under the header */
+  body.mobile-nav-open {
+    overflow: hidden;
+  }
+  body.mobile-nav-open::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: rgba(7, 39, 74, 0.48);
+  }
+  .js .nav-toggle {
+    position: relative;
+    z-index: 120;
+  }
+
+  /* The full phone menu slides in from the left. */
   .js .student-area .main-nav {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 12px;
-    right: 12px;
-    width: auto;
-    max-height: calc(100dvh - 90px);
+    position: fixed;
+    top: 0;
+    right: auto;
+    bottom: 0;
+    left: 0;
+    z-index: 110;
+    display: flex;
+    width: min(340px, 88vw);
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
     overflow-y: auto;
-    padding: 10px;
-    gap: 2px;
-    border: 1px solid var(--line);
-    border-radius: var(--m-radius);
+    overscroll-behavior: contain;
+    padding: calc(78px + env(safe-area-inset-top, 0px)) 18px calc(24px + env(safe-area-inset-bottom, 0px));
+    gap: 4px;
+    border: 0;
+    border-right: 1px solid var(--line);
+    border-radius: 0 20px 20px 0;
     background: var(--surface);
-    box-shadow: 0 18px 40px rgba(7, 39, 74, 0.18);
+    box-shadow: 18px 0 40px rgba(7, 39, 74, 0.2);
+    transform: translateX(-100%);
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform 0.24s ease, visibility 0.24s ease;
+  }
+  .js .student-area .main-nav.is-open {
+    transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
   }
   .student-area .main-nav > a:not(.btn) {
     border-radius: 12px;
   }
   .student-area .main-nav .btn {
     margin-top: 6px;
+    width: 100%;
   }
   .student-area .main-nav .nav-profile-link {
     gap: 10px;
     background: var(--lav);
     margin-bottom: 4px;
+  }
+  .student-area .main-nav .theme-toggle-btn {
+    display: inline-flex;
+    width: 44px;
+    min-width: 44px;
+    align-self: flex-start;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .js .student-area .main-nav {
+      transition: none;
+    }
   }
 
   /* ---------- Home hero: let the campus photo show ---------- */
@@ -470,34 +514,40 @@
     gap: 4px 18px;
   }
 
-  /* ---------- Bottom tab bar ---------- */
+  /* ---------- Left-side quick navigation ---------- */
   .mobile-tabbar {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    top: 50%;
+    left: env(safe-area-inset-left, 0px);
+    right: auto;
     z-index: 70;
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    align-items: end;
-    height: calc(var(--m-tabbar, 64px) + env(safe-area-inset-bottom, 0px));
-    padding: 6px 6px env(safe-area-inset-bottom, 0px);
-    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    display: flex;
+    width: 68px;
+    height: auto;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 8px 6px;
+    transform: translateY(-50%);
+    background: color-mix(in srgb, var(--surface) 90%, transparent);
     -webkit-backdrop-filter: saturate(1.4) blur(12px);
     backdrop-filter: saturate(1.4) blur(12px);
-    border-top: 1px solid var(--line);
-    box-shadow: 0 -6px 24px rgba(7, 39, 74, 0.07);
+    border: 1px solid var(--line);
+    border-left: 0;
+    border-radius: 0 20px 20px 0;
+    box-shadow: 6px 0 24px rgba(7, 39, 74, 0.12);
   }
   .mobile-tabbar a {
     position: relative;
     display: flex;
+    width: 100%;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    height: 52px;
+    gap: 4px;
+    min-height: 60px;
+    border-radius: 14px;
     color: var(--muted);
-    font-size: 11px;
+    font-size: 9px;
     font-weight: 650;
     line-height: 1;
     text-decoration: none;
@@ -516,31 +566,30 @@
     stroke-linejoin: round;
   }
   .mobile-tabbar a[aria-current="page"] {
-    color: var(--purple);
+    color: var(--student-blue);
+    background: var(--student-sky);
   }
   .mobile-tabbar a[aria-current="page"]::before {
     content: "";
     position: absolute;
-    top: -7px;
-    width: 26px;
-    height: 3px;
-    border-radius: 0 0 4px 4px;
+    top: 50%;
+    left: 0;
+    width: 3px;
+    height: 24px;
+    transform: translateY(-50%);
+    border-radius: 0 4px 4px 0;
     background: var(--purple);
   }
   .mobile-tabbar .tab-report {
-    color: #fff;
-    justify-content: flex-end;
-    padding-bottom: 7px;
+    justify-content: center;
+    padding: 0;
   }
   .mobile-tabbar .tab-report .tab-fab {
-    position: absolute;
-    top: -20px;
-    left: 50%;
+    position: relative;
     display: grid;
     place-items: center;
-    width: 52px;
-    height: 52px;
-    margin-left: -26px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
     background: linear-gradient(135deg, #1681cf, #0759a6);
     box-shadow:
@@ -557,8 +606,8 @@
   }
   .mobile-tabbar .tab-badge {
     position: absolute;
-    top: 3px;
-    left: calc(50% + 6px);
+    top: 4px;
+    right: 4px;
     min-width: 16px;
     height: 16px;
     padding: 0 4px;
