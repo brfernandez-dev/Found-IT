@@ -15,11 +15,14 @@
   .student-area {
     --m-gap: 16px;
     --m-radius: 16px;
-    --m-navrail: 46px;
+    --m-navrail: 42px;
   }
   .student-area .container {
     padding-left: 16px;
     padding-right: 16px;
+  }
+  .student-area .profile-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .student-area .section,
   .student-area .campus-section {
@@ -516,9 +519,12 @@
   /* ---------- Tables that must stay wide scroll sideways ---------- */
   .student-area .table-wrap,
   .student-area .admin-table-wrap,
-  .student-area .profile-report-wrap {
+  .student-area .profile-table-wrap {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+  }
+  .student-area .profile-table-wrap {
+    contain: paint;
   }
 
   /* ---------- Footer ---------- */
@@ -545,7 +551,7 @@
   .mobile-tabbar {
     position: fixed;
     top: 50%;
-    left: calc(3px + env(safe-area-inset-left, 0px));
+    left: env(safe-area-inset-left, 0px);
     right: auto;
     z-index: 70;
     display: flex;
@@ -636,6 +642,12 @@
     font-weight: 700;
     line-height: 14px;
     text-align: center;
+  }
+}
+
+@media (max-width: 360px) {
+  .student-area .profile-stats {
+    grid-template-columns: 1fr;
   }
 }
 
