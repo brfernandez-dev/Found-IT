@@ -1296,6 +1296,12 @@ body {
   align-items: center;
   justify-content: center;
   padding: 0;
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.28);
+}
+.campus-nav .theme-toggle-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
 }
 .theme-mode-icon {
   display: block;

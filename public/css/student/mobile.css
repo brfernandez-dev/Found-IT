@@ -38,7 +38,7 @@
   .student-area .site-header {
     position: sticky;
     top: 0;
-    z-index: 100;
+    z-index: 1100;
     background: color-mix(in srgb, var(--surface) 92%, transparent);
     -webkit-backdrop-filter: saturate(1.4) blur(10px);
     backdrop-filter: saturate(1.4) blur(10px);
@@ -137,6 +137,12 @@
     width: 44px;
     min-width: 44px;
     align-self: flex-start;
+    color: var(--ink);
+    border-color: var(--line);
+  }
+  .student-area .main-nav .theme-toggle-btn:hover {
+    color: var(--ink);
+    background: var(--lav);
   }
 
   @media (prefers-reduced-motion: reduce) {
