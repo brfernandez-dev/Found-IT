@@ -34,7 +34,7 @@
     padding-left: calc(var(--m-navrail) + env(safe-area-inset-left, 0px));
   }
   .student-area.has-tabbar .container {
-    padding-left: 5px;
+    padding-left: 0;
   }
 
   /* ---------- Header ---------- */
