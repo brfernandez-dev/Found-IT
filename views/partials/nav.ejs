@@ -140,6 +140,9 @@
           <button class="btn btn-ghost" type="submit">Log out</button>
         </form>
       <% } else { %>
+        <button type="button" class="btn btn-ghost theme-toggle-btn" data-theme-toggle aria-pressed="false" aria-label="Toggle dark mode">
+          <span data-theme-toggle-label>Dark mode</span>
+        </button>
         <a class="btn btn-ghost" href="/login">Log in</a>
         <a class="btn btn-primary" href="/signup">Create account</a>
       <% } %>
