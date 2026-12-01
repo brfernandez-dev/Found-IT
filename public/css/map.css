@@ -180,7 +180,27 @@ body.map-page {
   margin-top: 5px;
   transform: rotate(225deg);
 }
-.nexus-places { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.nexus-places {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  max-height: 80vh;
+  max-height: min(80vh, 460px);
+  margin: 0;
+  padding: 0 8px 0 0;
+  overflow-y: scroll;
+  overscroll-behavior: contain;
+  scrollbar-color: #8b8b8b transparent;
+  scrollbar-width: thin;
+}
+.nexus-places::-webkit-scrollbar { width: 12px; }
+.nexus-places::-webkit-scrollbar-track { background: transparent; }
+.nexus-places::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: #8b8b8b;
+  background-clip: padding-box;
+}
 .nexus-place {
   display: flex;
   align-items: center;
@@ -257,13 +277,6 @@ body.map-page {
     height: 40px;
     line-height: 40px;
     font-size: 22px;
-  }
-  .nexus-places-details[open] .nexus-places {
-    max-height: 80vh;
-    max-height: min(80vh, 460px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding-right: 8px;
   }
   .nexus-places-panel { padding: 16px; border-radius: 18px; }
   .nexus-places-summary { padding: 2px 4px 16px; }
