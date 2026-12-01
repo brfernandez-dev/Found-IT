@@ -1,10 +1,10 @@
 [
-  { "id": "main-gate", "name": "Main Gate", "aliases": ["gate", "entrance", "guard house", "guardhouse"], "lat": 13.40540, "lng": 123.37560 },
-  { "id": "admin-building", "name": "Administration Building", "aliases": ["admin", "registrar", "cashier", "president's office"], "lat": 13.40585, "lng": 123.37570 },
-  { "id": "library", "name": "Library", "aliases": ["learning resource center", "lrc"], "lat": 13.40610, "lng": 123.37610 },
-  { "id": "ccit", "name": "CCIT", "aliases": ["it building", "computer lab", "comlab", "ccs"], "lat": 13.40640, "lng": 123.37585 },
-  { "id": "canteen", "name": "Canteen", "aliases": ["cafeteria", "food court"], "lat": 13.40570, "lng": 123.37625 },
-  { "id": "gymnasium", "name": "Gymnasium", "aliases": ["gym", "covered court"], "lat": 13.40655, "lng": 123.37650 },
-  { "id": "oval", "name": "Oval", "aliases": ["grandstand", "track", "quadrangle", "quadrangle", "quad"], "lat": 13.40605, "lng": 123.37670 },
-  { "id": "guidance", "name": "Guidance Office", "aliases": ["guidance", "clinic", "osas", "student affairs"], "lat": 13.40560, "lng": 123.37595 }
+  { "id": "library", "name": "CSPC Library", "aliases": ["library", "learning resource center", "lrc"], "x": 585, "y": 172 },
+  { "id": "auditorium", "name": "CSPC Auditorium", "aliases": ["auditorium", "audi"], "x": 775, "y": 178 },
+  { "id": "gate-2", "name": "CSPC Gate 2", "aliases": ["gate 2", "gate", "entrance", "guard house", "guardhouse"], "x": 1170, "y": 166 },
+  { "id": "gymnasium", "name": "Gymnasium", "aliases": ["gym", "covered court"], "x": 585, "y": 365 },
+  { "id": "oval", "name": "Oval", "aliases": ["grandstand", "track", "quadrangle", "quad", "plaza", "flagpole"], "x": 880, "y": 340 },
+  { "id": "crd", "name": "Center for Research and Development", "aliases": ["research", "crd"], "x": 944, "y": 470 },
+  { "id": "ccs", "name": "College of Computer Studies", "aliases": ["ccs", "ccit", "it building", "computer lab", "comlab"], "x": 1285, "y": 425 },
+  { "id": "it-park", "name": "IT Park", "aliases": ["it park"], "x": 1347, "y": 512 }
 ]

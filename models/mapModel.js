@@ -1,5 +1,5 @@
 // Data for the Campus Map page: open reports grouped by campus place.
-// Places (names + coordinates) live in data/campus-places.json.
+// Places (names + x/y pixel position on public/images/campus-map.jpg) live in data/campus-places.json.
 const fs = require("fs");
 const path = require("path");
 const pool = require("../db");
@@ -57,7 +57,7 @@ async function getMapData() {
   const byPlace = new Map(
     places.map((place) => [
       place.id,
-      { id: place.id, name: place.name, lat: place.lat, lng: place.lng, lost: 0, found: 0, items: [] },
+      { id: place.id, name: place.name, x: place.x, y: place.y, lost: 0, found: 0, items: [] },
     ]),
   );
   const unmatched = new Set();

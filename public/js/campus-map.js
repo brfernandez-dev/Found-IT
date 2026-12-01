@@ -5,17 +5,30 @@
   var el = document.getElementById('campus-map');
   if (!el || typeof L === 'undefined') return;
 
-  var CENTER = [13.40591, 123.37583]; // CSPC Nabua
-  var map = L.map(el, { zoomControl: true, scrollWheelZoom: false, tap: true }).setView(CENTER, 17);
+  // The map is the campus image itself (public/images/campus-map.jpg).
+  // Places in data/campus-places.json use pixel positions: x from the left, y from the top.
+  var IMG_W = 1632;
+  var IMG_H = 616;
+  var BOUNDS = [[0, 0], [IMG_H, IMG_W]];
+  function toLatLng(x, y) { return [IMG_H - y, x]; }
 
-  var satellite = L.tileLayer(
-    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    { maxZoom: 19, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' }
-  ).addTo(map);
-  var streets = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19, attribution: '© OpenStreetMap contributors'
+  var map = L.map(el, {
+    crs: L.CRS.Simple,
+    minZoom: -2,
+    maxZoom: 2,
+    zoomSnap: 0.25,
+    zoomControl: true,
+    scrollWheelZoom: false,
+    attributionControl: true,
+    maxBoundsViscosity: 0.8,
+    tap: true
   });
-  L.control.layers({ Satellite: satellite, Streets: streets }, null, { position: 'topright' }).addTo(map);
+  L.imageOverlay('/images/campus-map.jpg', BOUNDS, {
+    attribution: 'Campus imagery © Google, Maxar'
+  }).addTo(map);
+  map.fitBounds(BOUNDS);
+  map.setMaxBounds([[-120, -200], [IMG_H + 120, IMG_W + 200]]);
+  window.addEventListener('resize', function () { map.invalidateSize(); map.fitBounds(BOUNDS); });
 
   // Tap/click twice or use the buttons to zoom; scroll wheel only after focusing the map
   el.addEventListener('focus', function () { map.scrollWheelZoom.enable(); });
@@ -77,7 +90,7 @@
         markers[p.id].setIcon(makeIcon(p));
         markers[p.id].setPopupContent(popupFor(p));
       } else {
-        markers[p.id] = L.marker([p.lat, p.lng], { icon: makeIcon(p), title: p.name, keyboard: true })
+        markers[p.id] = L.marker(toLatLng(p.x, p.y), { icon: makeIcon(p), title: p.name, keyboard: true })
           .bindPopup(popupFor(p))
           .addTo(map);
       }
@@ -172,7 +185,7 @@
     var m = markers[id];
     if (!m) return;
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    map.flyTo(m.getLatLng(), 19, { duration: 0.8 });
+    map.flyTo(m.getLatLng(), 0.5, { duration: 0.8 });
     m.openPopup();
   });
 
@@ -188,16 +201,17 @@
     });
   }
 
-  // Pin helper: open /map?pin=1 and tap a spot to read its coordinates
+  // Pin helper: open /map?pin=1 and tap a spot to read its x/y position
   // for data/campus-places.json
   if (/[?&]pin=1\b/.test(location.search)) {
     map.on('click', function (e) {
-      var text = e.latlng.lat.toFixed(5) + ', ' + e.latlng.lng.toFixed(5);
+      var x = Math.round(e.latlng.lng);
+      var y = Math.round(IMG_H - e.latlng.lat);
       var box = document.createElement('div');
-      box.textContent = '"lat": ' + e.latlng.lat.toFixed(5) + ', "lng": ' + e.latlng.lng.toFixed(5);
+      box.textContent = '"x": ' + x + ', "y": ' + y;
       box.style.fontFamily = 'monospace';
       L.popup().setLatLng(e.latlng).setContent(box).openOn(map);
-      if (navigator.clipboard) navigator.clipboard.writeText(text).catch(function () {});
+      if (navigator.clipboard) navigator.clipboard.writeText('"x": ' + x + ', "y": ' + y).catch(function () {});
     });
   }
 }());
