@@ -126,13 +126,14 @@ router.post(
 
       // Claims that were waiting got closed by this change: tell the claimants.
       for (const claim of result.rejectedClaims) {
-        await notificationModel.createNotification(
-          claim.user_id,
-          "Your claim for '" + item.title + "' was closed because the report was marked " + statusLabel(status) + ".",
-          itemId,
+       await notificationModel.createNotification(
+           claim.user_id,
+          `Your claim for '${item.title}' was closed because the report was marked ${statusLabel(status)}.`,
+           itemId,
           claim.id,
-          req.session.user.id,
-        );
+         req.session.user.id,
+      );
+      
       }
 
       if (status === "returned") {
