@@ -1,6 +1,8 @@
 // routes/auth.js - register, login, logout
 const express = require('express');
 const bcrypt = require('bcrypt');
+const crypto = require('crypto');
+const { OAuth2Client } = require('google-auth-library');
 const router = express.Router();
 const userModel = require('../models/userModel');
 const { safeNext } = require('../utils/safeRedirect');
@@ -12,7 +14,59 @@ const { appUrl } = require('../utils/mailer');
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
 const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 12);
- 
+
+function finishLogin(req, res, next, user, nextUrl) {
+  const sessionUser = {
+    id: user.id,
+    email: user.email,
+    displayName: user.display_name,
+    profileImage: user.profile_image,
+    role: user.role,
+  };
+
+  req.session.regenerate((err) => {
+    if (err) return next(err);
+    req.session.user = sessionUser;
+    req.session.save((saveErr) => {
+      if (saveErr) return next(saveErr);
+      return res.redirect(
+        303,
+        nextUrl || (sessionUser.role === 'staff' ? '/admin' : '/items'),
+      );
+    });
+  });
+}
+
+function googleOAuthConfig() {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  if (!clientId || !clientSecret) return null;
+
+  const redirectUri =
+    process.env.GOOGLE_REDIRECT_URI ||
+    appUrl() + '/auth/google/callback';
+
+  return {
+    clientId,
+    client: new OAuth2Client(clientId, clientSecret, redirectUri),
+  };
+}
+
+function sameSecret(left, right) {
+  if (typeof left !== 'string' || typeof right !== 'string') return false;
+  const leftBuffer = Buffer.from(left);
+  const rightBuffer = Buffer.from(right);
+  return (
+    leftBuffer.length === rightBuffer.length &&
+    crypto.timingSafeEqual(leftBuffer, rightBuffer)
+  );
+}
+
+function googleFailure(req, res, message, source = '/login') {
+  req.flash('error', message);
+  return res.redirect(303, source);
+}
+
 router.get('/login', (req, res) => {
   if (req.session.user) return res.redirect('/');
   res.render('auth/login', { title: 'Log in', next: safeNext(req.query.next, '') });
@@ -55,25 +109,151 @@ router.post('/login', async (req, res, next) => {
       return res.status(401).render('auth/login', { title: 'Log in', next: nextUrl });
     }
  
-    const sessionUser = {
-      id: user.id,
-      email: user.email,
-      displayName: user.display_name,
-      profileImage: user.profile_image,
-      role: user.role,
-    };
- 
     // New session id on login prevents session fixation.
-    req.session.regenerate((err) => {
-      if (err) return next(err);
-      req.session.user = sessionUser;
-      req.session.save((saveErr) => {
-        if (saveErr) return next(saveErr);
-        return res.redirect(303, nextUrl || (sessionUser.role === 'staff' ? '/admin' : '/items'));
-      });
-    });
+    return finishLogin(req, res, next, user, nextUrl);
   } catch (err) {
     next(err);
+  }
+});
+
+router.get('/auth/google', (req, res, next) => {
+  if (req.session.user) return res.redirect('/');
+
+  const source = req.query.from === 'signup' ? '/signup' : '/login';
+  const config = googleOAuthConfig();
+  if (!config) {
+    return googleFailure(
+      req,
+      res,
+      'Google sign-in is not configured yet. Please use your email and password.',
+      source,
+    );
+  }
+
+  const state = crypto.randomBytes(32).toString('hex');
+  const nonce = crypto.randomBytes(32).toString('hex');
+  const nextUrl = safeNext(req.query.next, '');
+  req.session.googleOAuth = {
+    state,
+    nonce,
+    next: nextUrl,
+    source,
+    startedAt: Date.now(),
+  };
+
+  const authorizationUrl = config.client.generateAuthUrl({
+    access_type: 'online',
+    prompt: 'select_account',
+    scope: ['openid', 'email', 'profile'],
+    state,
+    nonce,
+  });
+
+  req.session.save((err) => {
+    if (err) return next(err);
+    return res.redirect(303, authorizationUrl);
+  });
+});
+
+router.get('/auth/google/callback', async (req, res, next) => {
+  const pending = req.session.googleOAuth;
+  delete req.session.googleOAuth;
+  const source = pending && pending.source === '/signup' ? '/signup' : '/login';
+  const state = typeof req.query.state === 'string' ? req.query.state : '';
+
+  if (
+    !pending ||
+    Date.now() - pending.startedAt > 10 * 60 * 1000 ||
+    !sameSecret(state, pending.state)
+  ) {
+    return googleFailure(
+      req,
+      res,
+      'Google sign-in could not be verified. Please try again.',
+      source,
+    );
+  }
+
+  if (req.query.error) {
+    return googleFailure(req, res, 'Google sign-in was cancelled.', source);
+  }
+
+  const code = typeof req.query.code === 'string' ? req.query.code : '';
+  const config = googleOAuthConfig();
+  if (!code || !config) {
+    return googleFailure(
+      req,
+      res,
+      'Google sign-in could not be completed. Please try again.',
+      source,
+    );
+  }
+
+  let payload;
+  try {
+    const { tokens } = await config.client.getToken(code);
+    if (!tokens.id_token) throw new Error('Google did not return an ID token.');
+    const ticket = await config.client.verifyIdToken({
+      idToken: tokens.id_token,
+      audience: config.clientId,
+    });
+    payload = ticket.getPayload();
+  } catch (err) {
+    console.error('Google sign-in verification failed:', err.message);
+    return googleFailure(
+      req,
+      res,
+      'Google sign-in could not be completed. Please try again.',
+      source,
+    );
+  }
+
+  if (
+    !payload ||
+    !sameSecret(payload.nonce, pending.nonce) ||
+    payload.email_verified !== true ||
+    typeof payload.email !== 'string' ||
+    !EMAIL_RE.test(payload.email)
+  ) {
+    return googleFailure(
+      req,
+      res,
+      'Google did not provide a verified email address. Please try another account.',
+      source,
+    );
+  }
+
+  try {
+    const email = payload.email.trim().toLowerCase();
+    let user = await userModel.findByEmail(email);
+
+    if (!isAllowedEmail(email) && !(user && user.role === 'staff')) {
+      return googleFailure(req, res, DOMAIN_ERROR, source);
+    }
+
+    if (!user) {
+      const emailName = email.split('@')[0];
+      const displayName = String(payload.name || emailName)
+        .trim()
+        .slice(0, 100) || 'CSPC User';
+      const passwordHash = await bcrypt.hash(
+        crypto.randomBytes(32).toString('hex'),
+        12,
+      );
+
+      try {
+        await userModel.create({ email, passwordHash, displayName });
+      } catch (err) {
+        if (!err || err.code !== 'ER_DUP_ENTRY') throw err;
+      }
+
+      user = await userModel.findByEmail(email);
+      if (!user) throw new Error('Google account was not available after signup.');
+    }
+
+    return finishLogin(req, res, next, user, pending.next);
+  } catch (err) {
+    return next(err);
   }
 });
  

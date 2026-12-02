@@ -89,7 +89,7 @@ A campus Lost and Found website built with **Node.js, Express, EJS, and MySQL**.
 
 ## Environment variables
 
-Set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `PORT`, and `SESSION_SECRET` in `.env`. To deliver password-reset links and notification emails, also configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, and `APP_URL` using your email provider's SMTP settings. Some providers require an app password. `APP_URL` must be the public website URL when deployed. Never upload your real `.env` file to Git.
+Set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `PORT`, and `SESSION_SECRET` in `.env`. To enable Google sign-in, create a Google OAuth web client, add `<APP_URL>/auth/google/callback` as an authorized redirect URI, and set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Set `GOOGLE_REDIRECT_URI` only if you need to override the callback derived from `APP_URL`. Google sign-in accepts verified addresses in the configured CSPC email domain; new users are created automatically. Existing users can sign in with Google when the verified Google email matches their account email. To deliver password-reset links and notification emails, also configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `MAIL_FROM` using your email provider's SMTP settings. Some providers require an app password. `APP_URL` must be the public website URL when deployed. Never upload your real `.env` file to Git.
 
 ## Scope note
 

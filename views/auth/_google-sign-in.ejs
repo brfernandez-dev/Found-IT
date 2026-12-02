@@ -1,0 +1,15 @@
+<a
+  class="google-sign-in-button"
+  href="/auth/google?from=<%= source %><% if (next) { %>&amp;next=<%= encodeURIComponent(next) %><% } %>"
+>
+  <svg aria-hidden="true" viewBox="0 0 48 48" focusable="false">
+    <path fill="#4285F4" d="M43.6 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11c-.5 2.7-2 5-4.3 6.5v5.3h7c4.1-3.8 6.5-9.4 6.5-15.8z"/>
+    <path fill="#34A853" d="M24 44c5.8 0 10.7-1.9 14.3-5.2l-7-5.3c-1.9 1.3-4.4 2.1-7.3 2.1-5.6 0-10.4-3.8-12.1-8.9H4.7v5.5C8.3 39.2 15.6 44 24 44z"/>
+    <path fill="#FBBC05" d="M11.9 26.7c-.4-1.3-.7-2.7-.7-4.2s.3-2.9.7-4.2v-5.5H4.7C3.2 15.8 2.3 19 2.3 22.5s.9 6.7 2.4 9.7l7.2-5.5z"/>
+    <path fill="#EA4335" d="M24 9.2c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C34.7 2.7 29.8.8 24 .8 15.6.8 8.3 5.6 4.7 13l7.2 5.5c1.7-5.1 6.5-9.3 12.1-9.3z"/>
+  </svg>
+  <span>Sign in with Google</span>
+</a>
+<p class="google-sign-in-note">
+  Use your verified CSPC Google account. New users are registered automatically.
+</p>

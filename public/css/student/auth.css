@@ -1,0 +1,40 @@
+.google-sign-in-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 16px;
+  border: 1px solid #dadce0;
+  border-radius: 12px;
+  background: #fff;
+  color: #3c4043;
+  font: 600 16px/1.3 Arial, sans-serif;
+  text-decoration: none;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.google-sign-in-button:hover {
+  background: #f8faff;
+  box-shadow: 0 2px 6px rgba(60, 64, 67, 0.22);
+}
+
+.google-sign-in-button:focus-visible {
+  outline: 3px solid rgba(66, 133, 244, 0.4);
+  outline-offset: 2px;
+}
+
+.google-sign-in-button svg {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+}
+
+.google-sign-in-note {
+  margin: 8px 0 0;
+  color: #70819a;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+}
