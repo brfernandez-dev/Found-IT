@@ -63,7 +63,6 @@ body.map-page {
 .nexus-map {
   width: 100%;
   height: auto;
-  min-height: 200px;
   aspect-ratio: 1632 / 616;
   background: var(--lav-2);
 }
@@ -264,7 +263,6 @@ body.map-page {
   .nexus-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .nexus-stat-wide { grid-column: 1 / -1; }
   .nexus-grid { grid-template-columns: minmax(0, 1fr); }
-  .nexus-map { min-height: 200px; }
   .nexus-toggle { margin-left: 0; }
   .pin {
     width: 28px;

@@ -23,9 +23,10 @@
 
   var map = L.map(el, {
     crs: L.CRS.Simple,
-    minZoom: -2,
+    minZoom: -4,
     maxZoom: 1.5,
-    zoomSnap: 0.25,
+    zoomSnap: 0.05,
+    zoomDelta: 0.25,
     zoomControl: true,
     scrollWheelZoom: false,
     attributionControl: true,
@@ -36,13 +37,20 @@
     attribution: 'Campus imagery © Google, Maxar'
   }).addTo(map);
   // Fit the whole wide image and start in its center.
-  function fitWidth() {
-    var z = Math.log(el.clientWidth / IMG_W) / Math.LN2;
-    map.setView([IMG_H / 2, IMG_W / 2], Math.min(Math.max(z, -2), 1), { animate: false });
+  function fitMap() {
+    if (!el.clientWidth || !el.clientHeight) return;
+    var widthZoom = Math.log(el.clientWidth / IMG_W) / Math.LN2;
+    var heightZoom = Math.log(el.clientHeight / IMG_H) / Math.LN2;
+    var z = Math.floor(Math.min(widthZoom, heightZoom, 1) * 20) / 20;
+    map.setMinZoom(z);
+    map.setView([IMG_H / 2, IMG_W / 2], z, { animate: false });
   }
-  fitWidth();
+  fitMap();
   map.setMaxBounds([[-150, -200], [IMG_H + 150, IMG_W + 200]]);
-  window.addEventListener('resize', function () { map.invalidateSize(); fitWidth(); });
+  window.addEventListener('resize', function () {
+    map.invalidateSize({ pan: false });
+    fitMap();
+  });
 
   // Tap/click twice or use the buttons to zoom; scroll wheel only after focusing the map
   el.addEventListener('focus', function () { map.scrollWheelZoom.enable(); });
