@@ -31,7 +31,7 @@ function findPlace(location) {
 
 async function getMapData() {
   const [openRows] = await pool.execute(
-    `SELECT id, title, item_type AS type, location, status, reference_no, created_at
+    `SELECT id, item_name AS title, item_type AS type, location, status, reference_no, created_at
      FROM items
      WHERE ${VISIBLE} AND status IN ('unclaimed', 'claim_pending')
      ORDER BY created_at DESC, id DESC
@@ -47,7 +47,7 @@ async function getMapData() {
   );
 
   const [recent] = await pool.execute(
-    `SELECT id, title, item_type AS type, location, status, reference_no, created_at
+    `SELECT id, item_name AS title, item_type AS type, location, status, reference_no, created_at
      FROM items
      WHERE ${VISIBLE}
      ORDER BY created_at DESC, id DESC
