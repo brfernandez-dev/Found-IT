@@ -6,6 +6,7 @@ const emailNotifications = require("../utils/emailNotifications");
 const { readBoardFilters, boardQueryString } = require("../utils/boardFilters");
 const messageModel = require("../models/messageModel");
 const linkedFoundMessageModel = require("../models/linkedFoundMessageModel");
+const returnRequestModel = require("../models/returnRequestModel");
 const matchModel = require("../models/matchModel");
 const { notifyPossibleMatches } = require("../utils/autoMatch");
 const { requireLogin, requireStaff } = require("../middleware/auth");
@@ -303,6 +304,37 @@ router.get(
       );
     } catch (err) {
       next(err);
+    }
+  },
+);
+
+router.post(
+  "/claims/:claimId(\\d+)/return-confirmation",
+  requireLogin,
+  async (req, res, next) => {
+    const claimId = Number(req.params.claimId);
+    const receiptUrl = `/items/claims/${claimId}/receipt`;
+
+    try {
+      const request = await returnRequestModel.submit(
+        claimId,
+        req.session.user.id,
+      );
+      await notificationModel.notifyStaff(
+        `Return confirmation submitted for '${request.title}'.`,
+        request.itemId,
+        request.claimId,
+        req.session.user.id,
+      );
+      req.flash(
+        "success",
+        "Your confirmation was sent to staff. The item will be marked returned after they approve it.",
+      );
+      return res.redirect(303, receiptUrl);
+    } catch (err) {
+      return flashOrThrow(req, err, next, () =>
+        res.redirect(303, receiptUrl),
+      );
     }
   },
 );

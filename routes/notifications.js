@@ -5,6 +5,7 @@ const notificationModel = require("../models/notificationModel");
 const { requireLogin } = require("../middleware/auth");
 const itemModel = require("../models/itemModel");
 const messageModel = require("../models/messageModel");
+const returnRequestModel = require("../models/returnRequestModel");
 
 // Display the logged-in user's notifications
 router.get("/", requireLogin, async (req, res, next) => {
@@ -13,11 +14,18 @@ router.get("/", requireLogin, async (req, res, next) => {
     const isStaff = req.session.user.role === "staff";
     const filter = req.query.filter === "unread" ? "unread" : "all";
 
-    const [notifications, unreadCount, pendingClaims, pendingReports] = await Promise.all([
+    const [
+      notifications,
+      unreadCount,
+      pendingClaims,
+      pendingReports,
+      pendingReturnRequests,
+    ] = await Promise.all([
       notificationModel.getNotifications(userId, { unreadOnly: filter === "unread" }),
       notificationModel.getUnreadCount(userId),
       isStaff ? itemModel.listPendingClaims() : [],
       isStaff ? itemModel.listPendingReports() : [],
+      isStaff ? returnRequestModel.listPending() : [],
     ]);
 
     res.render(isStaff ? "admin/notifications/index" : "notifications/index", {
@@ -27,6 +35,7 @@ router.get("/", requireLogin, async (req, res, next) => {
       filter,
       pendingClaims,
       pendingReports,
+      pendingReturnRequests,
     });
   } catch (err) {
     next(err);
@@ -49,6 +58,13 @@ router.get("/:id(\\d+)/open", requireLogin, async (req, res, next) => {
 
     if (!notification.is_read) {
       await notificationModel.markAsRead(notification.id, userId);
+    }
+
+    if (
+      isStaff &&
+      String(notification.message || "").startsWith("Return confirmation submitted for ")
+    ) {
+      return res.redirect(303, "/notifications#pending-return-requests");
     }
 
     if (

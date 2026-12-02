@@ -3,6 +3,7 @@ const express = require("express");
 const router = express.Router();
 
 const itemModel = require("../models/itemModel");
+const returnRequestModel = require("../models/returnRequestModel");
 const reportModel = require("../models/reportModel");
 const mapModel = require("../models/mapModel");
 const emailNotifications = require("../utils/emailNotifications");
@@ -89,7 +90,7 @@ router.get("/trash", requireLogin, requireStaff, async (req, res, next) => {
 });
 
 // =====================================================
-// CHANGE ITEM STATUS (unclaimed / claimed / returned)
+// CHANGE ITEM STATUS (unclaimed / claimed)
 // "Pending" is automatic: it is set when someone submits a claim.
 // =====================================================
 
@@ -110,8 +111,13 @@ router.post(
         return res.redirect(303, "/admin/campus-board");
       }
 
-      const approved =
-        status === "returned" ? await itemModel.findApprovedClaimant(itemId) : null;
+      if (status === "returned") {
+        req.flash(
+          "error",
+          "A claimant must confirm receipt first. Approve their confirmation from Notifications.",
+        );
+        return res.redirect(303, back);
+      }
 
       const result = await itemModel.updateStatus(
         itemId,
@@ -136,33 +142,77 @@ router.post(
 
       }
 
-      if (status === "returned") {
-        const message = "'" + item.title + "' was marked as returned to its owner.";
-        if (approved && approved.user_id) {
-          await notificationModel.createNotification(
-            approved.user_id,
-            "Your claim for '" + item.title + "' was marked as returned. Your printable return receipt is ready.",
-            itemId,
-            approved.claim_id,
-            req.session.user.id,
-          );
-        }
-    const shouldNotifyReporter =
-  item.reporter_id &&
-  (!approved || String(approved.user_id) !== String(item.reporter_id));
+      req.flash("success", "Status changed to " + statusLabel(status) + ".");
+      return res.redirect(303, back);
+    } catch (err) {
+      if (err instanceof UserError) {
+        req.flash("error", err.message);
+        return res.redirect(303, back);
+      }
+      return next(err);
+    }
+  },
+);
 
-if (shouldNotifyReporter) {
-  await notificationModel.createNotification(
-    item.reporter_id,
-    message + " Thank you for reporting it!",
-    itemId,
-    approved ? approved.claim_id : null,
-    req.session.user.id,
-  );
-}
+router.post(
+  "/claims/:claimId(\\d+)/return-review",
+  requireLogin,
+  requireStaff,
+  async (req, res, next) => {
+    const claimId = Number(req.params.claimId);
+    const back = "/notifications#pending-return-requests";
+
+    try {
+      const decision = String(req.body.decision || "");
+      const result = await returnRequestModel.review(
+        claimId,
+        decision,
+        req.session.user.id,
+        req.body.note,
+      );
+
+      const message =
+        decision === "approved"
+          ? `Staff approved your return confirmation for '${result.title}'. Your return receipt is ready.`
+          : `Staff did not approve the return confirmation for '${result.title}'. Check your claim receipt for details.`;
+      await notificationModel.createNotification(
+        result.claimantId,
+        message,
+        result.itemId,
+        result.claimId,
+        req.session.user.id,
+      );
+
+      if (
+        decision === "approved" &&
+        result.reporterId &&
+        String(result.reporterId) !== String(result.claimantId)
+      ) {
+        await notificationModel.createNotification(
+          result.reporterId,
+          `The return of '${result.title}' was approved by staff. Thank you for reporting it!`,
+          result.itemId,
+          result.claimId,
+          req.session.user.id,
+        );
       }
 
-      req.flash("success", "Status changed to " + statusLabel(status) + ".");
+      for (const claim of result.rejectedClaims) {
+        await notificationModel.createNotification(
+          claim.user_id,
+          `Your claim for '${result.title}' was closed because the return confirmation was approved.`,
+          result.itemId,
+          claim.id,
+          req.session.user.id,
+        );
+      }
+
+      req.flash(
+        "success",
+        decision === "approved"
+          ? "Return confirmation approved. The item is now marked Returned."
+          : "Return confirmation rejected. The item remains Claimed.",
+      );
       return res.redirect(303, back);
     } catch (err) {
       if (err instanceof UserError) {

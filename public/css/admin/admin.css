@@ -3137,6 +3137,21 @@ body {
   color: var(--ink);
   font-size: 13px;
 }
+.receipt-return-confirm {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.receipt-return-confirm p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
 .receipt-actions {
   display: flex;
   flex-wrap: wrap;
@@ -3151,6 +3166,10 @@ body {
     padding: 20px 16px;
   }
   .receipt-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .receipt-return-confirm {
     align-items: flex-start;
     flex-direction: column;
   }

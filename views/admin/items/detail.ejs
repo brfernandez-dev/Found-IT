@@ -949,10 +949,10 @@
         <% timelineEvents.forEach(function (event) { %>
           <li class="timeline-entry">
             <span class="timeline-marker" aria-hidden="true">
-              <% if (event.event_type === 'reported' || event.event_type === 'claim_approved' || event.event_type === 'item_returned') { %>✓<% } else if (event.event_type === 'claim_submitted') { %>…<% } else if (event.event_type === 'claim_rejected') { %>×<% } else if (event.event_type === 'found_linked') { %>↗<% } else { %>•<% } %>
+              <% if (event.event_type === 'reported' || event.event_type === 'claim_approved' || event.event_type === 'item_returned') { %>✓<% } else if (event.event_type === 'claim_submitted' || event.event_type === 'return_requested') { %>…<% } else if (event.event_type === 'claim_rejected' || event.event_type === 'return_rejected') { %>×<% } else if (event.event_type === 'found_linked') { %>↗<% } else { %>•<% } %>
             </span>
             <div class="timeline-copy">
-              <strong><%= event.event_type === 'reported' ? 'Report posted' : event.event_type === 'claim_submitted' ? 'Claim submitted' : event.event_type === 'claim_approved' ? 'Claim approved' : event.event_type === 'item_returned' ? 'Item returned' : event.event_type === 'report_approved' ? 'Report approved' : event.event_type === 'report_rejected' ? 'Report not approved' : event.event_type === 'claim_rejected' ? 'Claim not approved' : event.event_type === 'found_linked' ? 'Found report linked' : event.event_type === 'withdrawn' ? 'Report withdrawn' : 'Report updated' %></strong>
+              <strong><%= event.event_type === 'reported' ? 'Report posted' : event.event_type === 'claim_submitted' ? 'Claim submitted' : event.event_type === 'claim_approved' ? 'Claim approved' : event.event_type === 'return_requested' ? 'Return confirmation submitted' : event.event_type === 'return_rejected' ? 'Return confirmation not approved' : event.event_type === 'item_returned' ? 'Item returned' : event.event_type === 'report_approved' ? 'Report approved' : event.event_type === 'report_rejected' ? 'Report not approved' : event.event_type === 'claim_rejected' ? 'Claim not approved' : event.event_type === 'found_linked' ? 'Found report linked' : event.event_type === 'withdrawn' ? 'Report withdrawn' : 'Report updated' %></strong>
               <p><%= event.message %></p>
               <time datetime="<%= new Date(event.created_at).toISOString() %>"><%= new Date(event.created_at).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }) %><%= event.actor_name ? ' · ' + event.actor_name : '' %></time>
             </div>
@@ -1119,9 +1119,9 @@
 
         <p class="muted">
           Status is set automatically: <strong>Pending</strong> when someone submits a claim,
-          <strong>Claimed</strong> when you approve it. After verifying the claimant and handing over
-          the item, choose <strong>Returned</strong> below. This records the handover and updates
-          the claimant's printable receipt. Approved reports can be opened from Trash.
+          <strong>Claimed</strong> when you approve it. After handover, the claimant confirms receipt
+          from their claim receipt. Approve that confirmation in <strong>Notifications</strong> to mark
+          the item Returned and update their printable receipt. Approved reports can be opened from Trash.
         </p>
 
         <ul class="status-legend" aria-label="Status meanings">
@@ -1131,7 +1131,7 @@
         </ul>
 
         <%
-          const nextStatuses = ['unclaimed'].concat(item.type === 'found' ? ['claimed'] : []).concat(['returned'])
+          const nextStatuses = ['unclaimed'].concat(item.type === 'found' ? ['claimed'] : [])
             .filter(function (st) { return st !== item.status; });
         %>
         <form class="status-controls" method="POST" action="/admin/items/<%= item.id %>/status">
@@ -1146,7 +1146,7 @@
           <button class="btn btn-primary" type="submit">Update status</button>
         </form>
         <% if (item.status === 'claim_pending') { %>
-          <p class="muted">A claim is waiting for review. Approve or reject it from the dashboard, or choose Unclaimed / Returned here to close it.</p>
+          <p class="muted">A claim is waiting for review. Approve or reject it from the dashboard, or choose Unclaimed here to close it.</p>
         <% } %>
 
       </div>

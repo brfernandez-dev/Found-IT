@@ -757,6 +757,10 @@ async function findClaimReceipt(claimId, userId) {
         i.location,
         u.display_name AS claimant_name,
         u.email AS claimant_email,
+        return_request.status AS return_request_status,
+        return_request.requested_at AS return_requested_at,
+        return_request.reviewed_at AS return_reviewed_at,
+        return_request.review_note AS return_review_note,
         (
           c.status = 'approved'
           AND c.id = (
@@ -797,6 +801,7 @@ async function findClaimReceipt(claimId, userId) {
         LIMIT 1
       )
       LEFT JOIN users returned_by ON returned_by.id = returned_event.actor_id
+      LEFT JOIN claim_return_requests return_request ON return_request.claim_id = c.id
       WHERE c.id = ? AND c.user_id = ?
       LIMIT 1
     `,

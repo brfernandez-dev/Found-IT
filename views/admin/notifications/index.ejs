@@ -58,7 +58,7 @@
 
 <main class="<%= currentUser && currentUser.role === 'staff' ? 'admin-content admin-page admin-notifications-page' : 'container notifications-container' %>">
   <% if (currentUser && currentUser.role === 'staff') { %>
-    <section class="admin-page-header admin-inner-page-header"><div><span class="admin-eyebrow">CSPC · STAFF CONSOLE</span><h1>Notifications</h1><p>Review claim requests and keep track of updates from the campus community.</p></div></section>
+    <section class="admin-page-header admin-inner-page-header"><div><span class="admin-eyebrow">CSPC · STAFF CONSOLE</span><h1>Notifications</h1><p>Review claims, return confirmations, and updates from the campus community.</p></div></section>
   <% } else { %><h1>Notifications</h1><% } %>
 
 
@@ -118,6 +118,37 @@
             <form method="POST" action="/admin/claims/<%= claim.id %>/review" onsubmit="return confirm('Reject this claim?');">
               <input type="hidden" name="decision" value="rejected">
               <button class="btn btn-ghost" type="submit">Reject claim</button>
+            </form>
+          </div>
+        </article>
+      <% }); %>
+    </section>
+  <% } %>
+
+  <% if (currentUser && currentUser.role === 'staff' && pendingReturnRequests && pendingReturnRequests.length) { %>
+    <section class="admin-pending-notifications admin-notification-panel" id="pending-return-requests">
+      <h2>Return confirmations waiting for approval</h2>
+      <p>Claimants confirm receipt after handover. Approving marks the item as Returned and updates their receipt.</p>
+      <% pendingReturnRequests.forEach(function(request) { %>
+        <article class="notification-card unread admin-claim-card">
+          <h3><%= request.item_name %> <small>(<%= request.reference_no %>)</small></h3>
+          <p><strong>Claimant:</strong> <%= request.claimant_name %> · <%= request.claimant_email %></p>
+          <p><strong>Confirmation submitted:</strong> <%= new Date(request.requested_at).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }) %></p>
+          <p><a href="/items/<%= request.item_id %>">Open full report →</a></p>
+          <% if (!request.can_approve) { %>
+            <p class="muted">The item or approved claim has changed, so this confirmation cannot be approved. Dismiss it to clear the queue.</p>
+          <% } %>
+          <div class="notification-actions">
+            <% if (request.can_approve) { %>
+              <form method="POST" action="/admin/claims/<%= request.claim_id %>/return-review">
+                <input type="hidden" name="decision" value="approved">
+                <button class="btn btn-primary" type="submit">Approve return</button>
+              </form>
+            <% } %>
+            <form method="POST" action="/admin/claims/<%= request.claim_id %>/return-review" class="review-reject">
+              <input type="hidden" name="decision" value="rejected">
+              <input type="text" name="note" maxlength="255" placeholder="Reason (optional)" aria-label="Reason for rejecting the return confirmation">
+              <button class="btn btn-ghost" type="submit" onclick="return confirm('Reject this return confirmation?');"><%= request.can_approve ? 'Reject return' : 'Dismiss request' %></button>
             </form>
           </div>
         </article>
@@ -185,7 +216,7 @@
       <% }); %>
     </div>
 
-  <% } else if (!(pendingClaims && pendingClaims.length)) { %>
+  <% } else if (!(pendingClaims && pendingClaims.length) && !(pendingReports && pendingReports.length) && !(pendingReturnRequests && pendingReturnRequests.length)) { %>
     <div class="notif-empty">
       <span class="notif-empty-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>

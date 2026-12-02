@@ -2,6 +2,13 @@
   const isReturned = receipt.status === 'approved'
     && receipt.is_current_approved_claim
     && receipt.item_status === 'returned';
+  const isReturnApproved = isReturned && receipt.return_request_status === 'approved';
+  const isReturnPending = receipt.return_request_status === 'pending';
+  const isReturnRejected = receipt.return_request_status === 'rejected';
+  const canConfirmReturn = receipt.status === 'approved'
+    && receipt.is_current_approved_claim
+    && receipt.item_status === 'claimed'
+    && !['pending', 'approved'].includes(receipt.return_request_status);
   const statusClass = isReturned ? 'tag-returned' : receipt.status === 'approved' ? 'tag-claimed' : 'tag-claim_pending';
   const statusText = isReturned ? 'returned' : receipt.status;
   const formatReceiptDate = function (value) {
@@ -17,10 +24,13 @@
 
 <section class="campus-page-hero receipt-hero">
   <div class="container">
-    <span class="campus-page-kicker">CSPC · <%= isReturned ? 'HANDOVER CONFIRMED' : 'CLAIM ' + (receipt.status === 'approved' ? 'APPROVED' : receipt.status === 'rejected' ? 'REJECTED' : 'SUBMITTED') %></span>
+    <span class="campus-page-kicker">CSPC · <%= isReturned ? (isReturnApproved ? 'RETURN APPROVED' : 'ITEM RETURNED') : isReturnPending ? 'RETURN CONFIRMATION PENDING' : isReturnRejected ? 'RETURN CONFIRMATION NOT APPROVED' : 'CLAIM ' + (receipt.status === 'approved' ? 'APPROVED' : receipt.status === 'rejected' ? 'REJECTED' : 'SUBMITTED') %></span>
     <h1><%= isReturned ? 'Item return receipt' : 'Claim receipt' %></h1>
     <p>
-      <% if (isReturned) { %>This receipt records that staff marked the item as returned to you. Keep or print it for your records.
+      <% if (isReturned && isReturnApproved) { %>Staff approved your confirmation that you received the item. Keep or print this return receipt.
+      <% } else if (isReturned) { %>Staff recorded this item as returned. Keep or print this receipt for your records.
+      <% } else if (isReturnPending) { %>Your receipt confirmation is waiting for staff approval. The item will remain claimed until they approve it.
+      <% } else if (isReturnRejected) { %>Staff did not approve your return confirmation. Review their note below and contact staff if needed.
       <% } else if (receipt.status === 'approved') { %>Your claim was approved. Show this receipt and a valid school ID when collecting the item.
       <% } else if (receipt.status === 'rejected') { %>Your claim was not approved. Keep this reference for your records.
       <% } else { %>Keep this reference for your records. Your claim is awaiting review.<% } %>
@@ -75,15 +85,32 @@
             <dt>Handover recorded</dt>
             <dd><%= receipt.returned_at ? formatReceiptDate(receipt.returned_at) : 'Returned' %><%= receipt.returned_by ? ' · ' + receipt.returned_by : '' %></dd>
           </div>
+        <% } else if (receipt.return_request_status) { %>
+          <div>
+            <dt>Return confirmation</dt>
+            <dd><%= isReturnPending ? 'Waiting for staff approval' : 'Not approved' %><%= receipt.return_requested_at ? ' · ' + formatReceiptDate(receipt.return_requested_at) : '' %></dd>
+          </div>
         <% } %>
       </dl>
 
       <p class="receipt-note">
-        <% if (isReturned) { %>This is the website's record of the handover. Staff should verify your school ID when the item is collected.
-        <% } else if (receipt.status === 'approved') { %>After the item is physically handed over, staff must mark it Returned. Your receipt will then show the handover date and staff member.
+        <% if (isReturned && isReturnApproved) { %>This is the website's record of the handover and staff approval. Keep it with your records.
+        <% } else if (isReturned) { %>This is the website's record that staff marked the item returned. Keep it with your records.
+        <% } else if (isReturnPending) { %>Your confirmation was submitted. Staff must approve it before the item is marked Returned.
+        <% } else if (isReturnRejected) { %>Staff note: <%= receipt.return_review_note || 'No note was provided.' %>
+        <% } else if (receipt.status === 'approved') { %>After you have received the item, confirm it below. Staff will review your confirmation before marking it Returned.
         <% } else if (receipt.status === 'rejected') { %>This receipt confirms the claim decision. Contact staff if you need more information.
         <% } else { %>This receipt confirms claim submission only. It is not proof of ownership or approval. Contact staff about your claim.<% } %>
       </p>
+
+      <% if (canConfirmReturn) { %>
+        <form class="receipt-return-confirm" method="POST" action="/items/claims/<%= receipt.id %>/return-confirmation">
+          <p>Only confirm after the item has been physically handed to you.</p>
+          <button class="btn btn-primary" type="submit">
+            <%= isReturnRejected ? 'Resubmit return confirmation' : 'Confirm I received the item' %>
+          </button>
+        </form>
+      <% } %>
     </article>
 
     <div class="receipt-actions">

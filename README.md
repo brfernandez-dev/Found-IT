@@ -79,6 +79,12 @@ A campus Lost and Found website built with **Node.js, Express, EJS, and MySQL**.
 
    In phpMyAdmin, first select the database configured by `DB_NAME`, then run the migration in its SQL tab. The migration does not select a database itself, so it cannot silently create the table in a different schema.
 
+   **Required for claimant return confirmation and staff approval:** apply the return-approval migration to existing databases before deploying. Fresh installs create the table from `sql/schema.sql`.
+
+   ```bash
+   mysql -u YOUR_DB_USER -p YOUR_DB_NAME < sql/migrations/012_claim_return_approvals.sql
+   ```
+
 6. Start the website:
 
    ```bash
