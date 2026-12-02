@@ -99,6 +99,8 @@ Set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `PORT`, and `SESS
 
 Report photos are stored in `public/uploads/items` by default, and profile photos in `public/uploads/profiles`. If deployment replaces or does not preserve files inside the application directory, set `UPLOAD_DIR` and `PROFILE_UPLOAD_DIR` in the hosting environment to absolute, writable, persistent directories dedicated to their respective photos. These directories are served publicly at `/uploads/items` and `/uploads/profiles`. Photos already missing from the server must be uploaded again or restored to the matching directory; the database stores their URL, not a backup of the image.
 
+Every image upload is checked on this server with the included [`OwenElliott/image-safety-classifier-xs`](https://huggingface.co/OwenElliott/image-safety-classifier-xs) model. Potentially explicit/adult or gore images are rejected with an error before a report or profile change is saved; uploaded images are not sent to an external moderation service. The model may miss non-gory violence or other inappropriate content and can make mistakes. Its MIT and Apache 2.0 notices are included in `models/IMAGE_SAFETY_MODEL_LICENSE` and `models/IMAGE_SAFETY_MODEL_BASE_APACHE_LICENSE`.
+
 ## Scope note
 
 This midterm copy removes the automated Vitest/SuperTest test suite, the custom CSRF middleware, custom login-attempt rate limiter, and extra security-header layer to keep the implementation closer to the Week 1–8 foundations. It retains the app's core lost-and-found features, login/session flow, role checks, MySQL data handling, and image uploads where those are part of the system requirements. This is a classroom-scope version, not a production security baseline.

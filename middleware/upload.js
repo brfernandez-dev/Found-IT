@@ -8,6 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 const multer = require('multer');
+const imageModeration = require('../utils/imageModeration');
 
 const MIME_EXT = {
   'image/png': '.png',
@@ -17,7 +18,10 @@ const MIME_EXT = {
 };
 
 const MAX_BYTES = 5 * 1024 * 1024;
+const PENDING_PREFIX = '.moderating-';
 const TYPE_MESSAGE = 'Only PNG, JPG, JPEG, and WEBP images are allowed.';
+const SENSITIVE_IMAGE_MESSAGE =
+  'This picture may contain explicit or graphic content and cannot be uploaded. Please choose another image.';
 
 function looksLikeImage(filePath) {
   let fd;
@@ -39,7 +43,13 @@ function looksLikeImage(filePath) {
 }
 
 function removeFile(filePath) {
-  if (filePath) fs.unlink(filePath, () => {});
+  if (filePath) {
+    fs.unlink(filePath, (err) => {
+      if (err && err.code !== 'ENOENT') {
+        console.error('Failed to remove an uploaded image:', err.message);
+      }
+    });
+  }
 }
 
 // field: form field name, dir: absolute folder, prefix: (req) => filename prefix
@@ -51,7 +61,8 @@ function imageUpload({ field, dir, prefix }) {
       destination: (req, file, cb) => cb(null, dir),
       filename: (req, file, cb) => {
         const ext = MIME_EXT[file.mimetype];
-        cb(null, `${prefix(req)}-${Date.now()}-${Math.round(Math.random() * 100000)}${ext}`);
+        const filename = `${prefix(req)}-${Date.now()}-${Math.round(Math.random() * 100000)}${ext}`;
+        cb(null, `${PENDING_PREFIX}${filename}`);
       },
     }),
     limits: { fileSize: MAX_BYTES, files: 1 },
@@ -84,8 +95,32 @@ function imageUpload({ field, dir, prefix }) {
         removeFile(req.file.path);
         req.file = undefined;
         req.uploadError = 'That file is not a valid image.';
+        return next();
       }
-      return next();
+
+      if (!req.file) return next();
+
+      imageModeration.classifyImage(req.file.path)
+        .then(async (flagged) => {
+          if (flagged) {
+            removeFile(req.file.path);
+            req.file = undefined;
+            req.uploadError = SENSITIVE_IMAGE_MESSAGE;
+            return next();
+          }
+
+          const filename = req.file.filename.slice(PENDING_PREFIX.length);
+          const finalPath = path.join(dir, filename);
+          await fs.promises.rename(req.file.path, finalPath);
+          req.file.filename = filename;
+          req.file.path = finalPath;
+          return next();
+        })
+        .catch((moderationError) => {
+          removeFile(req.file && req.file.path);
+          req.file = undefined;
+          return next(moderationError);
+        });
     });
   };
 }
