@@ -5,13 +5,11 @@
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcrypt');
-const path = require('path');
 const { requireLogin } = require('../middleware/auth');
 const userModel = require('../models/userModel');
 const itemModel = require('../models/itemModel');
 const { imageUpload, removeFile, deleteStoredImage } = require('../middleware/upload');
-
-const profileUploadDir = path.join(__dirname, '..', 'public', 'uploads', 'profiles');
+const { profiles: profileUploadDir } = require('../utils/uploadDirs');
 
 const profileUpload = imageUpload({
   field: 'profilePicture',

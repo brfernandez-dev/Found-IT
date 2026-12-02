@@ -20,7 +20,10 @@ const { trackActivity } = require("./middleware/activity");
 const pool = require("./db");
 const fs = require("fs");
 const { purgeExpiredTrash } = itemModel;
-const uploadDir = require("./utils/itemUploadDir");
+const {
+  items: uploadDir,
+  profiles: profileUploadDir,
+} = require("./utils/uploadDirs");
 
 // Permanently purge reports that have spent 30 days in Trash.
 // Runs on startup and every 24 hours; image files are removed after DB deletion.
@@ -89,6 +92,10 @@ app.use((req, res, next) => {
 app.use(
   "/uploads/items",
   express.static(uploadDir, { maxAge: "7d" }),
+);
+app.use(
+  "/uploads/profiles",
+  express.static(profileUploadDir, { maxAge: "7d" }),
 );
 app.use(
   "/uploads",

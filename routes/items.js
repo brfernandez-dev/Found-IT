@@ -16,7 +16,7 @@ const {
 } = require("../middleware/upload");
 const { UserError } = require("../utils/errors");
 const { parseFormDate, isFuture } = require("../utils/dates");
-const uploadDir = require("../utils/itemUploadDir");
+const { items: uploadDir } = require("../utils/uploadDirs");
 
 const TITLE_MAX = 150;
 const DESC_MAX = 2000;
