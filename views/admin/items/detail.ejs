@@ -954,7 +954,7 @@
             <div class="timeline-copy">
               <strong><%= event.event_type === 'reported' ? 'Report posted' : event.event_type === 'claim_submitted' ? 'Claim submitted' : event.event_type === 'claim_approved' ? 'Claim approved' : event.event_type === 'report_approved' ? 'Report approved' : event.event_type === 'report_rejected' ? 'Report not approved' : event.event_type === 'claim_rejected' ? 'Claim not approved' : event.event_type === 'found_linked' ? 'Found report linked' : event.event_type === 'withdrawn' ? 'Report withdrawn' : 'Report updated' %></strong>
               <p><%= event.message %></p>
-              <time datetime="<%= new Date(event.created_at).toISOString() %>"><%= new Date(event.created_at).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' }) %><%= event.actor_name ? ' · ' + event.actor_name : '' %></time>
+              <time datetime="<%= new Date(event.created_at).toISOString() %>"><%= new Date(event.created_at).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }) %><%= event.actor_name ? ' · ' + event.actor_name : '' %></time>
             </div>
           </li>
         <% }); %>
