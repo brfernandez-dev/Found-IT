@@ -347,6 +347,9 @@
                   <%= item.reference_no %>
                   ·
                   <%= item.type %>
+                  <% if (item.related_item_id) { %>
+                    · linked to lost report
+                  <% } %>
                   ·
                   <%= item.category %>
                 </span>

@@ -100,8 +100,18 @@ function isValidDate(value) {
 
 // Build the WHERE part shared by list() and search(). Everything the person
 // typed goes into `params`, never into the SQL text.
-function buildBoardWhere({ type, status, category, q, location, from, to } = {}) {
-  const where = ["trashed_at IS NULL", "approval_status = 'approved'", NOT_LINKED_FOUND];
+function buildBoardWhere({
+  type,
+  status,
+  category,
+  q,
+  location,
+  from,
+  to,
+  includeLinkedFound = false,
+} = {}) {
+  const where = ["trashed_at IS NULL", "approval_status = 'approved'"];
+  if (!includeLinkedFound) where.push(NOT_LINKED_FOUND);
   const params = [];
 
   if (TYPES.includes(type)) {
@@ -227,12 +237,13 @@ async function search({ page = 1, pageSize = PAGE_SIZE, sort, ...filters } = {})
 }
 
 // Most common places, used as suggestions in the location filter.
-async function listLocations(limit = 30) {
+async function listLocations(limit = 30, { includeLinkedFound = false } = {}) {
+  const linkedFoundFilter = includeLinkedFound ? "" : `AND ${NOT_LINKED_FOUND}`;
   const [rows] = await pool.execute(
     `SELECT location, COUNT(*) AS total
      FROM items
      WHERE trashed_at IS NULL AND approval_status = 'approved'
-       AND ${NOT_LINKED_FOUND} AND location <> ''
+       ${linkedFoundFilter} AND location <> ''
      GROUP BY location
      ORDER BY total DESC, location ASC
      LIMIT ${Math.max(1, Math.min(100, Number(limit) || 30))}`,
@@ -553,7 +564,8 @@ async function remove(id) {
 }
 
 // Count all items
-async function counts() {
+async function counts({ includeLinkedFound = false } = {}) {
+  const linkedFoundFilter = includeLinkedFound ? "" : `AND ${NOT_LINKED_FOUND}`;
   const [rows] = await pool.execute(
     `
       SELECT
@@ -565,7 +577,7 @@ async function counts() {
         COALESCE(SUM(status = 'returned'), 0) AS returned,
         COUNT(*) AS total
       FROM items
-      WHERE trashed_at IS NULL AND approval_status = 'approved' AND ${NOT_LINKED_FOUND}
+      WHERE trashed_at IS NULL AND approval_status = 'approved' ${linkedFoundFilter}
     `,
   );
 

@@ -27,10 +27,10 @@ router.get("/campus-board", requireLogin, requireStaff, async (req, res, next) =
     const filters = readBoardFilters(req.query);
 
     const [result, counts, awaitingReview, locations] = await Promise.all([
-      itemModel.search({ ...filters, pageSize: 20 }),
-      itemModel.counts(),
+      itemModel.search({ ...filters, pageSize: 20, includeLinkedFound: true }),
+      itemModel.counts({ includeLinkedFound: true }),
       itemModel.countPendingReports(),
-      itemModel.listLocations(),
+      itemModel.listLocations(30, { includeLinkedFound: true }),
     ]);
 
     const pageData = {
