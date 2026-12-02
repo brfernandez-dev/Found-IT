@@ -479,6 +479,7 @@ async function updateStatus(id, status, actorId = null) {
       [status, id],
     );
 
+    const eventType = status === "returned" ? "item_returned" : "status_changed";
     const labels = {
       unclaimed: "Report is open and awaiting a match.",
       claim_pending: "A claim is awaiting review.",
@@ -488,7 +489,7 @@ async function updateStatus(id, status, actorId = null) {
 
     await addTimelineEvent(
       id,
-      "status_changed",
+      eventType,
       labels[status] || `Status changed to ${status.replace("_", " ")}.`,
       actorId,
       conn,
@@ -751,13 +752,51 @@ async function findClaimReceipt(claimId, userId) {
         i.reference_no AS item_reference,
         i.item_name AS item_title,
         i.item_type AS item_type,
+        i.status AS item_status,
         i.category,
         i.location,
         u.display_name AS claimant_name,
-        u.email AS claimant_email
+        u.email AS claimant_email,
+        (
+          c.status = 'approved'
+          AND c.id = (
+            SELECT c2.id
+            FROM claims c2
+            WHERE c2.item_id = i.id AND c2.status = 'approved'
+            ORDER BY c2.updated_at DESC, c2.id DESC
+            LIMIT 1
+          )
+        ) AS is_current_approved_claim,
+        approved_event.created_at AS approved_at,
+        approved_by.display_name AS approved_by,
+        returned_event.created_at AS returned_at,
+        returned_by.display_name AS returned_by
       FROM claims c
       JOIN items i ON i.id = c.item_id
       JOIN users u ON u.id = c.user_id
+      LEFT JOIN item_events approved_event ON approved_event.id = (
+        SELECT e.id
+        FROM item_events e
+        WHERE e.item_id = i.id AND e.event_type = 'claim_approved'
+        ORDER BY e.created_at DESC, e.id DESC
+        LIMIT 1
+      )
+      LEFT JOIN users approved_by ON approved_by.id = approved_event.actor_id
+      LEFT JOIN item_events returned_event ON returned_event.id = (
+        SELECT e.id
+        FROM item_events e
+        WHERE e.item_id = i.id
+          AND (
+            e.event_type = 'item_returned'
+            OR (
+              e.event_type = 'status_changed'
+              AND e.message = 'The item was marked as returned.'
+            )
+          )
+        ORDER BY e.created_at DESC, e.id DESC
+        LIMIT 1
+      )
+      LEFT JOIN users returned_by ON returned_by.id = returned_event.actor_id
       WHERE c.id = ? AND c.user_id = ?
       LIMIT 1
     `,
@@ -802,7 +841,7 @@ async function findApprovedClaimant(itemId) {
     `SELECT c.id AS claim_id, c.user_id
      FROM claims c
      WHERE c.item_id = ? AND c.status = 'approved'
-     ORDER BY c.updated_at DESC
+     ORDER BY c.updated_at DESC, c.id DESC
      LIMIT 1`,
     [itemId],
   );

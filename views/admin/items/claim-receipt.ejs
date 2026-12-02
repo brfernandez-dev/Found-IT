@@ -1,11 +1,30 @@
+<%
+  const isReturned = receipt.status === 'approved'
+    && receipt.is_current_approved_claim
+    && receipt.item_status === 'returned';
+  const statusClass = isReturned ? 'tag-returned' : receipt.status === 'approved' ? 'tag-claimed' : 'tag-claim_pending';
+  const statusText = isReturned ? 'returned' : receipt.status;
+  const formatReceiptDate = function (value) {
+    return new Date(value).toLocaleString('en-PH', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: 'Asia/Manila'
+    });
+  };
+%>
 <%- include('../partials/head') %>
 <%- include('../partials/nav') %>
 
 <section class="campus-page-hero receipt-hero">
   <div class="container">
-    <span class="campus-page-kicker">CSPC · CLAIM SUBMITTED</span>
-    <h1>Claim receipt</h1>
-    <p>Keep this reference for your records. Your claim is awaiting review.</p>
+    <span class="campus-page-kicker">CSPC · <%= isReturned ? 'HANDOVER CONFIRMED' : 'CLAIM ' + (receipt.status === 'approved' ? 'APPROVED' : receipt.status === 'rejected' ? 'REJECTED' : 'SUBMITTED') %></span>
+    <h1><%= isReturned ? 'Item return receipt' : 'Claim receipt' %></h1>
+    <p>
+      <% if (isReturned) { %>This receipt records that staff marked the item as returned to you. Keep or print it for your records.
+      <% } else if (receipt.status === 'approved') { %>Your claim was approved. Show this receipt and a valid school ID when collecting the item.
+      <% } else if (receipt.status === 'rejected') { %>Your claim was not approved. Keep this reference for your records.
+      <% } else { %>Keep this reference for your records. Your claim is awaiting review.<% } %>
+    </p>
   </div>
 </section>
 
@@ -14,10 +33,10 @@
     <article class="claim-receipt">
       <div class="receipt-heading">
         <div>
-          <span class="receipt-label">Claim reference</span>
+          <span class="receipt-label"><%= isReturned ? 'Return receipt reference' : 'Claim reference' %></span>
           <h2>CLM-<%= String(receipt.id).padStart(6, '0') %></h2>
         </div>
-        <span class="tag tag-claim_pending"><%= receipt.status %></span>
+        <span class="tag <%= statusClass %>"><%= statusText %></span>
       </div>
 
       <dl class="detail-meta receipt-meta">
@@ -43,11 +62,28 @@
         </div>
         <div>
           <dt>Date submitted</dt>
-          <dd><%= new Date(receipt.created_at).toLocaleString() %></dd>
+          <dd><%= formatReceiptDate(receipt.created_at) %></dd>
         </div>
+        <% if (receipt.status === 'approved') { %>
+          <div>
+            <dt>Claim approved</dt>
+            <dd><%= receipt.approved_at ? formatReceiptDate(receipt.approved_at) : 'Approved' %><%= receipt.approved_by ? ' · ' + receipt.approved_by : '' %></dd>
+          </div>
+        <% } %>
+        <% if (isReturned) { %>
+          <div>
+            <dt>Handover recorded</dt>
+            <dd><%= receipt.returned_at ? formatReceiptDate(receipt.returned_at) : 'Returned' %><%= receipt.returned_by ? ' · ' + receipt.returned_by : '' %></dd>
+          </div>
+        <% } %>
       </dl>
 
-      <p class="receipt-note">This receipt confirms that your claim was submitted. It does not confirm ownership or approval. The report owner will review your claim and contact you through the account details on file.</p>
+      <p class="receipt-note">
+        <% if (isReturned) { %>This is the website's record of the handover. Staff should verify your school ID when the item is collected.
+        <% } else if (receipt.status === 'approved') { %>After the item is physically handed over, staff must mark it Returned. Your receipt will then show the handover date and staff member.
+        <% } else if (receipt.status === 'rejected') { %>This receipt confirms the claim decision. Contact staff if you need more information.
+        <% } else { %>This receipt confirms claim submission only. It is not proof of ownership or approval. Contact staff about your claim.<% } %>
+      </p>
     </article>
 
     <div class="receipt-actions">

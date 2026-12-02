@@ -141,7 +141,7 @@ router.post(
         if (approved && approved.user_id) {
           await notificationModel.createNotification(
             approved.user_id,
-            message,
+            "Your claim for '" + item.title + "' was marked as returned. Your printable return receipt is ready.",
             itemId,
             approved.claim_id,
             req.session.user.id,
@@ -290,7 +290,7 @@ router.post(
 
       if (reviewed.completed) {
         await notificationModel.notifyStaff(
-          "Transaction completed for '" + reviewed.title + "'. The report was moved to Trash and will be permanently deleted after 30 days.",
+          "Claim approved for '" + reviewed.title + "'. After handover, mark it as returned from Trash to record the handover and update the claimant's receipt.",
           reviewed.itemId,
           claimId,
           null,
@@ -301,7 +301,7 @@ router.post(
       req.flash(
         "success",
         decision === "approved"
-          ? "Claim approved. The transaction is complete and the report was moved to Trash."
+          ? "Claim approved. After you hand over the item, open the report from Trash and mark it Returned to record the handover."
           : "Claim rejected. The item is available for another claim.",
       );
 

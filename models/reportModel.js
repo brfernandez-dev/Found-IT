@@ -17,8 +17,8 @@ const IN_SCOPE = `
 `;
 
 // A report counts as "recovered" at the first moment a claim was approved or
-// staff marked the item as claimed/returned. These are the timeline messages
-// itemModel writes for the second case.
+// staff marked the item as claimed/returned. The returned event type is new;
+// its legacy status_changed message is included for existing timeline rows.
 const RECOVERY_MESSAGES = [
   "The item was marked as claimed.",
   "The item was marked as returned.",
@@ -203,6 +203,7 @@ async function getStatistics(rangeKey) {
            SELECT item_id, MIN(created_at) AS recovered_at
            FROM item_events
            WHERE event_type = 'claim_approved'
+              OR event_type = 'item_returned'
               OR (event_type = 'status_changed' AND message IN (?, ?))
            GROUP BY item_id
          ) r ON r.item_id = i.id
