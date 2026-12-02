@@ -1,6 +1,5 @@
 const express = require("express");
 const router = express.Router();
-const path = require("path");
 const itemModel = require("../models/itemModel");
 const notificationModel = require("../models/notificationModel");
 const emailNotifications = require("../utils/emailNotifications");
@@ -17,13 +16,13 @@ const {
 } = require("../middleware/upload");
 const { UserError } = require("../utils/errors");
 const { parseFormDate, isFuture } = require("../utils/dates");
+const uploadDir = require("../utils/itemUploadDir");
 
 const TITLE_MAX = 150;
 const DESC_MAX = 2000;
 const LOC_MAX = 150;
 const CLAIM_TEXT_MAX = 2000;
 
-const uploadDir = path.join(__dirname, "..", "public", "uploads", "items");
 const upload = imageUpload({
   field: "image",
   dir: uploadDir,

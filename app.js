@@ -20,6 +20,7 @@ const { trackActivity } = require("./middleware/activity");
 const pool = require("./db");
 const fs = require("fs");
 const { purgeExpiredTrash } = itemModel;
+const uploadDir = require("./utils/itemUploadDir");
 
 // Permanently purge reports that have spent 30 days in Trash.
 // Runs on startup and every 24 hours; image files are removed after DB deletion.
@@ -28,7 +29,7 @@ async function purgeOldTrash() {
     const expired = await purgeExpiredTrash();
     for (const item of expired) {
       if (item.image_url && item.image_url.startsWith("/uploads/items/")) {
-        const filePath = path.join(__dirname, "public", item.image_url.replace(/^\//, ""));
+        const filePath = path.join(uploadDir, path.basename(item.image_url));
         fs.unlink(filePath, (err) => { if (err && err.code !== "ENOENT") console.error("Trash image cleanup failed:", err.message); });
       }
     }
@@ -86,8 +87,20 @@ app.use((req, res, next) => {
 
 // Uploaded pictures have unique names, so they can be cached for a long time.
 app.use(
-  ["/uploads", "/images"],
-  express.static(path.join(__dirname, "public"), { maxAge: "7d" }),
+  "/uploads/items",
+  express.static(uploadDir, { maxAge: "7d" }),
+);
+app.use(
+  "/uploads",
+  express.static(path.join(__dirname, "public", "uploads"), {
+    maxAge: "7d",
+  }),
+);
+app.use(
+  "/images",
+  express.static(path.join(__dirname, "public", "images"), {
+    maxAge: "7d",
+  }),
 );
 app.use(express.static(path.join(__dirname, "public")));
 
