@@ -23,37 +23,47 @@ router.get("/", requireLogin, requireStaff, (req, res) => {
   return res.redirect(303, "/admin/campus-board" + (suffix ? "?" + suffix : ""));
 });
 
-router.get("/campus-board", requireLogin, requireStaff, async (req, res, next) => {
-  try {
-    const filters = readBoardFilters(req.query);
+router.get(
+  "/campus-board",
+  requireLogin,
+  (req, res, next) => {
+    if (req.session.user.role !== "staff") {
+      return res.redirect(303, "/items");
+    }
+    return next();
+  },
+  async (req, res, next) => {
+    try {
+      const filters = readBoardFilters(req.query);
 
-    const [result, counts, awaitingReview, locations] = await Promise.all([
-      itemModel.search({ ...filters, pageSize: 20, includeLinkedFound: true }),
-      itemModel.counts({ includeLinkedFound: true }),
-      itemModel.countPendingReports(),
-      itemModel.listLocations(30, { includeLinkedFound: true }),
-    ]);
+      const [result, counts, awaitingReview, locations] = await Promise.all([
+        itemModel.search({ ...filters, pageSize: 20, includeLinkedFound: true }),
+        itemModel.counts({ includeLinkedFound: true }),
+        itemModel.countPendingReports(),
+        itemModel.listLocations(30, { includeLinkedFound: true }),
+      ]);
 
-    const pageData = {
-      awaitingReview,
-      title: "Campus Board",
-      items: result.items,
-      total: result.total,
-      page: result.page,
-      pages: result.pages,
-      pageSize: result.pageSize,
-      counts,
-      filters: { ...filters, page: result.page },
-      locations,
-      statuses: itemModel.STATUSES,
-      categories: itemModel.CATEGORIES,
-    };
+      const pageData = {
+        awaitingReview,
+        title: "Campus Board",
+        items: result.items,
+        total: result.total,
+        page: result.page,
+        pages: result.pages,
+        pageSize: result.pageSize,
+        counts,
+        filters: { ...filters, page: result.page },
+        locations,
+        statuses: itemModel.STATUSES,
+        categories: itemModel.CATEGORIES,
+      };
 
-    res.render("admin/campus-board", pageData);
-  } catch (err) {
-    next(err);
-  }
-});
+      res.render("admin/campus-board", pageData);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
 
 router.get("/map", requireLogin, requireStaff, async (req, res, next) => {
   try {
