@@ -1,0 +1,54 @@
+<%
+  // Expects: matches (array), perspective ('lost' | 'found'), isStaffView (bool).
+  // Optional: viewerMatch ({ match_id, lost_title, score }) - a lost owner looking at a found item.
+  const imMatches = locals.matches || [];
+  const imPerspective = locals.perspective || 'lost';
+  const imStaff = Boolean(locals.isStaffView);
+  const imDone = function (s) { return s === 'claimed' || s === 'returned'; };
+%>
+<% if (locals.viewerMatch) { %>
+  <div class="match-viewer-box" id="matches">
+    <span>
+      <strong>Posibleng match ito sa nawala mong "<%= viewerMatch.lost_title %>"</strong>
+      (<%= viewerMatch.score %>% tugma). Kausapin ang nakakita sa message box o voice message.
+    </span>
+    <a class="btn btn-primary" href="/matches/<%= viewerMatch.match_id %>">Open conversation</a>
+  </div>
+<% } %>
+
+<% if (imMatches.length) { %>
+  <section class="match-panel possible-matches" id="matches" aria-labelledby="matches-heading">
+    <h3 id="matches-heading">
+      <% if (imStaff) { %>Possible matches
+      <% } else if (imPerspective === 'lost') { %>May posibleng match ang nawala mong item!
+      <% } else { %>May posibleng may-ari ang item na ito!<% } %>
+    </h3>
+    <p class="match-panel-note">
+      <% if (imPerspective === 'lost') { %>
+        Awtomatikong nahanap ng system ang mga nakitang item na mukhang tugma. Tingnan ang litrato at detalye, tapos kausapin ang nakakita.
+      <% } else { %>
+        Awtomatikong nahanap ng system ang mga nawalang item na mukhang tugma. Kausapin ang may-ari at i-verify bago ibigay ang item.
+      <% } %>
+    </p>
+
+    <div class="match-list-cards">
+      <% imMatches.forEach(function (m) { %>
+        <div class="match-card <%= imDone(m.status) ? 'is-done' : '' %>">
+          <div class="match-card-info">
+            <strong><%= m.title %></strong>
+            <span><%= m.reference_no %> · <%= m.location || 'Location not specified' %></span>
+          </div>
+          <div class="match-card-actions">
+            <span class="match-score" title="Gaano katugma ayon sa system"><%= m.score %>% tugma</span>
+            <% if (imDone(m.status)) { %><span class="already-claimed-badge">Already Claimed</span><% } %>
+            <% if (Number(m.message_count) > 0) { %><span class="match-msgcount"><%= m.message_count %> msg</span><% } %>
+            <a class="btn btn-ghost" href="/items/<%= m.id %>">View item</a>
+            <a class="btn btn-primary" href="/matches/<%= m.match_id %>">
+              <%= imDone(m.status) ? 'View messages' : 'Open conversation' %>
+            </a>
+          </div>
+        </div>
+      <% }); %>
+    </div>
+  </section>
+<% } %>

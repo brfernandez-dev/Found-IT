@@ -129,7 +129,7 @@ router.get("/", async (req, res, next) => {
     const filters = readBoardFilters(req.query);
 
     const [result, counts, locations] = await Promise.all([
-      itemModel.search(filters),
+      itemModel.search({ ...filters, includeCompleted: true }),
       itemModel.counts(),
       itemModel.listLocations(),
     ]);
@@ -249,8 +249,8 @@ router.post("/", requireLogin, upload, async (req, res, next) => {
         "Your report was submitted and is waiting for admin approval. We will notify you once it is approved or rejected.",
       );
         } else {
-      // Auto-match: published agad ang found report (staff ang nag-post).
-      if (data.type === "found" && !sourceLostItem) {
+      // Auto-match: published agad ang report (staff ang nag-post), lost man o found.
+      if (!sourceLostItem) {
         notifyPossibleMatches(id);
       }
 
@@ -523,9 +523,11 @@ router.get("/:id(\\d+)", async (req, res, next) => {
   try {
     const isStaff = req.session.user && req.session.user.role === "staff";
 
+    // Items that were already claimed sit in Trash for staff, but everyone
+    // else can still open them and see the "Already Claimed" label.
     const item = isStaff
       ? await itemModel.findByIdIncludingTrash(Number(req.params.id))
-      : await itemModel.findById(Number(req.params.id));
+      : await itemModel.findPublicById(Number(req.params.id));
 
     if (!item) {
       return res
@@ -552,16 +554,25 @@ router.get("/:id(\\d+)", async (req, res, next) => {
       return res.status(404).render("errors/404", { title: "Not found" });
     }
 
-      const canSeeMatches =
-      item.type === "lost" &&
-      item.approval_status === "approved" &&
-      (isStaff || (viewerId && isReporterOfItem(item, viewerId)));
+    // Possible matches (lost <-> found): the owner of the report and staff see
+    // them with a button to open the conversation. A lost owner who opens the
+    // found item they were matched with sees a shortcut to that conversation.
+    const isOwnReport = Boolean(viewerId && isReporterOfItem(item, viewerId));
+    const matchable = item.approval_status === "approved" && !item.related_item_id;
+    const canSeeMatches = matchable && (isStaff || isOwnReport);
 
-    const [myClaim, allRelatedFound, timeline, possibleMatches] = await Promise.all([
+    const [myClaim, allRelatedFound, timeline, possibleMatches, viewerMatch] = await Promise.all([
       viewerId ? itemModel.findClaimByUserAndItem(viewerId, item.id) : null,
       item.type === "lost" ? itemModel.findRelatedFoundItems(item.id) : [],
       itemModel.listTimeline(item.id),
-      canSeeMatches ? matchModel.listForLost(item.id) : [],
+      canSeeMatches
+        ? item.type === "lost"
+          ? matchModel.listForLost(item.id)
+          : matchModel.listForFound(item.id)
+        : [],
+      matchable && item.type === "found" && viewerId && !isStaff && !isOwnReport
+        ? matchModel.findForViewerOnFound(item.id, viewerId)
+        : null,
     ]);
 
     // A linked "I found this item" report is private: only staff, the
@@ -633,6 +644,7 @@ router.get("/:id(\\d+)", async (req, res, next) => {
         claimThreads,
         relatedFoundItems,
         possibleMatches,
+        viewerMatch,
         timeline,
         linkedFoundMessages,
         linkedFoundMessagesAvailable,

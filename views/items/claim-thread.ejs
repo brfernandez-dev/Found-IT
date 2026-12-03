@@ -8,7 +8,7 @@
     <h1>Messages</h1>
     <p>
       <%= thread.item_title %> · <%= thread.reference_no %>
-      · <span class="tag tag-<%= thread.item_status %>"><%= statusLabel(thread.item_status) %></span>
+      · <span class="tag tag-<%= thread.item_status %>"><%= publicStatusLabel(thread.item_status) %></span>
     </p>
   </div>
 </section>

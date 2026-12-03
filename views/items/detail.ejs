@@ -791,11 +791,18 @@
 
 
             <span class="detail-status">
-              <%= statusLabel(item.status) %>
+              <%= publicStatusLabel(item.status) %>
             </span>
 
           </div>
 
+
+          <% if (item.status === 'claimed' || item.status === 'returned') { %>
+            <div class="already-claimed-banner" role="status">
+              <strong>Already Claimed</strong>
+              <span>Naibigay na ang item na ito sa may-ari. Hindi na ito available para i-claim.</span>
+            </div>
+          <% } %>
 
           <h1>
             <%= item.title %>
@@ -1093,43 +1100,12 @@
 
         </div>
 
-                  <% if (
-          item.type === 'lost' &&
-          typeof possibleMatches !== 'undefined' &&
-          possibleMatches &&
-          possibleMatches.length
-        ) { %>
-
-          <div class="related-found possible-matches">
-
-            <h3 class="related-found-title">
-              May posibleng match ang nawala mong item!
-            </h3>
-
-            <p class="possible-matches-note">
-              Awtomatikong nahanap ng system ang mga nakitang item na mukhang tugma.
-              Tingnan ang litrato at detalye bago mag-claim.
-            </p>
-
-            <div class="related-found-list">
-              <% possibleMatches.forEach(match => { %>
-                <a class="related-found-card" href="/items/<%= match.id %>">
-                  <div class="related-found-info">
-                    <strong><%= match.title %></strong>
-                    <span>
-                      <%= match.reference_no %> · <%= match.location || 'Location not specified' %>
-                    </span>
-                  </div>
-                  <span class="match-score" title="Gaano katugma ayon sa system">
-                    <%= match.score %>% tugma
-                  </span>
-                </a>
-              <% }) %>
-            </div>
-
-          </div>
-
-        <% } %>
+        <%- include('../partials/item-matches', {
+          matches: typeof possibleMatches !== 'undefined' ? possibleMatches : [],
+          perspective: item.type,
+          isStaffView: false,
+          viewerMatch: typeof viewerMatch !== 'undefined' ? viewerMatch : null
+        }) %>
 
         <!-- =================================================
              LINKED FOUND REPORTS

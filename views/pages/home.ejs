@@ -88,7 +88,7 @@
             <% } %>
           </div>
           <div class="item-body">
-            <span class="tag tag-<%= item.status %>"><%= statusLabel(item.status) %></span>
+            <span class="tag tag-<%= item.status %>"><%= publicStatusLabel(item.status) %></span>
             <h3><%= item.title %></h3>
             <p class="muted"><%= item.location %></p>
             <p class="item-poster-line">Posted by <strong><%= currentUser ? (item.reporter_name || 'A student') : 'a CSPC member' %></strong></p>

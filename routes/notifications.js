@@ -6,6 +6,7 @@ const { requireLogin } = require("../middleware/auth");
 const itemModel = require("../models/itemModel");
 const messageModel = require("../models/messageModel");
 const returnRequestModel = require("../models/returnRequestModel");
+const matchModel = require("../models/matchModel");
 
 // Display the logged-in user's notifications
 router.get("/", requireLogin, async (req, res, next) => {
@@ -65,6 +66,15 @@ router.get("/:id(\\d+)/open", requireLogin, async (req, res, next) => {
       String(notification.message || "").startsWith("Return confirmation submitted for ")
     ) {
       return res.redirect(303, "/notifications#pending-return-requests");
+    }
+
+    // New message in a lost/found match conversation: open that conversation.
+    if (notification.match_id) {
+      const match = await matchModel.findById(notification.match_id);
+
+      if (match && matchModel.roleIn(match, req.session.user)) {
+        return res.redirect(303, "/matches/" + match.id + "#chat-end");
+      }
     }
 
     if (

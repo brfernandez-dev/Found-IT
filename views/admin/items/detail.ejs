@@ -961,6 +961,12 @@
       </ol>
     </section>
 
+    <%- include('../../partials/item-matches', {
+      matches: typeof possibleMatches !== 'undefined' ? possibleMatches : [],
+      perspective: item.type,
+      isStaffView: true
+    }) %>
+
     <%- include('../../partials/claim-thread', { threads: claimThreads, user: user }) %>
     <% if (linkedLostItem && canSeeLinkedFoundMessages) { %>
       <%- include('../../partials/linked-found-message-thread', {

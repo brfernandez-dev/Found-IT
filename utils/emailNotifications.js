@@ -193,6 +193,52 @@ function possibleMatch({ userId, lostTitle, foundTitle, foundLocation, foundItem
   });
 }
 
+// 4b. May nag-post ng nawalang item na mukhang tugma sa nakita ng student.
+function possibleOwner({ userId, foundTitle, lostTitle, foundItemId }) {
+  return emailUser(userId, (user) => {
+    const url = itemLink(foundItemId);
+    return {
+      subject: 'May posibleng may-ari ng nakita mong item: ' + foundTitle,
+      html: layout({
+        heading: 'May posibleng may-ari ang nakita mong item!',
+        paragraphs: [
+          'Hi ' + esc(user.display_name) + ',',
+          'May nag-report ng nawalang item na mukhang tugma sa nakita mong <strong>' + esc(foundTitle) + '</strong>: <strong>' + esc(lostTitle) + '</strong>.',
+          'Buksan ang item para tingnan ang detalye at kausapin ang may-ari sa message box o voice message. Maaaring hindi ito eksaktong tugma, kaya i-verify muna.',
+        ],
+        buttonText: 'Tingnan ang posibleng match',
+        buttonUrl: url,
+      }),
+      text: plain(
+        ['Hi ' + user.display_name + ',',
+         'May nag-report ng nawalang item na mukhang tugma sa nakita mong "' + foundTitle + '": "' + lostTitle + '".',
+         'Buksan ang item para kausapin ang may-ari.'],
+        url
+      ),
+    };
+  });
+}
+
+// 4c. Bagong mensahe sa usapan ng match.
+function matchMessage({ userId, itemTitle, fromName, matchId, voice }) {
+  return emailUser(userId, (user) => {
+    const url = appUrl() + '/matches/' + Number(matchId);
+    return {
+      subject: 'Bagong mensahe tungkol sa: ' + itemTitle,
+      html: layout({
+        heading: 'May bagong mensahe ka',
+        paragraphs: [
+          'Hi ' + esc(user.display_name) + ',',
+          esc(fromName) + (voice ? ' ay nagpadala ng voice message' : ' ay nagpadala ng mensahe') + ' tungkol sa <strong>' + esc(itemTitle) + '</strong>.',
+        ],
+        buttonText: 'Buksan ang usapan',
+        buttonUrl: url,
+      }),
+      text: plain(['Hi ' + user.display_name + ',', fromName + ' sent you a message about "' + itemTitle + '".'], url),
+    };
+  });
+}
+
 // Password reset link (the caller already has the person's email and name).
 async function passwordReset({ email, name, link, minutes }) {
   try {
@@ -225,4 +271,4 @@ async function passwordReset({ email, name, link, minutes }) {
   }
 }
 
-module.exports = { reportReviewed, claimOnYourItem, claimReceived, claimDecision, possibleMatch, passwordReset };
+module.exports = { reportReviewed, claimOnYourItem, claimReceived, claimDecision, possibleMatch, possibleOwner, matchMessage, passwordReset };

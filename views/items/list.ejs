@@ -436,7 +436,7 @@
         <% items.forEach(function (item) { %>
 
           <a
-            class="item-card lost-found-card"
+            class="item-card lost-found-card<%= (item.status === 'claimed' || item.status === 'returned') ? ' item-card-done' : '' %>"
             href="/items/<%= item.id %>"
           >
 
@@ -463,7 +463,7 @@
 
               <div class="item-card-topline">
                 <span class="item-status status-<%= item.status %>">
-                  <%= statusLabel(item.status) %>
+                  <%= publicStatusLabel(item.status) %>
                 </span>
               </div>
 

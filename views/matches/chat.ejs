@@ -1,0 +1,126 @@
+<%- include(isStaff ? '../admin/partials/head' : '../partials/head') %>
+<%- include(isStaff ? '../admin/partials/nav' : '../partials/nav') %>
+<%- include(isStaff ? '../admin/partials/flash' : '../partials/flash') %>
+<%
+  const lastId = messages.length ? messages[messages.length - 1].id : 0;
+  const otherName = role === 'lost_owner' ? match.found_user_name : match.lost_user_name;
+  const youAre = role === 'lost_owner' ? 'You lost this item' : role === 'finder' ? 'You found this item' : 'Staff view';
+%>
+
+<section class="campus-page-hero receipt-hero">
+  <div class="container">
+    <span class="campus-page-kicker">CSPC · MATCH CONVERSATION</span>
+    <h1>Possible match</h1>
+    <p><%= match.lost_title %> ↔ <%= match.found_title %> · <%= match.score %>% tugma</p>
+  </div>
+</section>
+
+<section class="section campus-interior-section">
+  <div class="container narrow">
+
+    <% if (closed === 'claimed') { %>
+      <div class="match-banner is-claimed" role="status">
+        <strong>Already Claimed</strong>
+        <span>Naibigay na sa may-ari ang nakitang item na ito, kaya sarado na ang usapan. Mababasa pa rin ang mga lumang mensahe.</span>
+      </div>
+    <% } else if (closed) { %>
+      <div class="match-banner" role="status">
+        <strong>Conversation closed</strong>
+        <span><%= closed === 'lost_closed' ? 'Ang lost report ay na-withdraw na.' : 'Ang found report ay hindi na available.' %> Hindi na puwedeng magpadala ng bagong mensahe.</span>
+      </div>
+    <% } %>
+
+    <div class="match-pair">
+      <a class="match-pair-card is-lost" href="/items/<%= match.lost_id %>">
+        <span class="match-pair-kind">Lost item</span>
+        <strong><%= match.lost_title %></strong>
+        <small><%= match.lost_ref %> · <%= match.lost_location || 'Location not specified' %></small>
+        <small>Owner: <%= role === 'lost_owner' ? 'You' : (match.lost_user_name || 'Former user') %></small>
+      </a>
+      <a class="match-pair-card is-found" href="/items/<%= match.found_id %>">
+        <span class="match-pair-kind">Found item</span>
+        <strong><%= match.found_title %></strong>
+        <small><%= match.found_ref %> · <%= match.found_location || 'Location not specified' %></small>
+        <small>Finder: <%= role === 'finder' ? 'You' : (match.found_user_name || 'Former user') %></small>
+      </a>
+    </div>
+
+    <section class="claim-messages" id="match-chat" aria-labelledby="match-chat-heading"
+             data-match-id="<%= match.id %>" data-last-id="<%= lastId %>"
+             data-can-send="<%= canSend ? '1' : '0' %>" data-max-seconds="120">
+      <h2 id="match-chat-heading">Messages</h2>
+      <p class="claim-messages-intro">
+        <%= youAre %><%= otherName && role !== 'staff' ? ' · Kausap mo: ' + otherName : '' %>.
+        Magpadala ng mensahe o voice message para ma-verify kung sa iyo ang item.
+        Huwag magbigay ng password, ID number o account number.
+      </p>
+
+      <% if (!available) { %>
+        <p class="cm-closed">
+          The message box is not set up yet. Ask the admin to run
+          <code>sql/migrations/013_match_chat.sql</code>.
+        </p>
+      <% } else { %>
+        <div class="cm-thread">
+          <ol class="cm-list match-list" id="match-list" aria-live="polite">
+            <li class="cm-empty" id="match-empty" <%- messages.length ? 'hidden' : '' %>>
+              Wala pang mensahe. Mag-hello at ilarawan ang item para ma-verify.
+            </li>
+            <% messages.forEach(function (m) { %>
+              <li class="cm-msg <%= m.mine ? 'is-mine' : 'is-theirs' %><%= m.is_staff ? ' is-staff' : '' %>" data-id="<%= m.id %>">
+                <div class="cm-meta">
+                  <strong><%= m.mine ? 'You' : m.sender_name %></strong>
+                  <% if (m.role_label) { %><span class="cm-role"><%= m.role_label %></span><% } %>
+                </div>
+                <% if (m.body) { %><p><%= m.body %></p><% } %>
+                <% if (m.has_voice) { %>
+                  <audio class="match-audio" controls preload="none" src="/matches/<%= match.id %>/voice/<%= m.id %>"></audio>
+                  <% if (m.audio_seconds) { %><span class="match-audio-len">🎤 <%= Math.floor(m.audio_seconds / 60) %>:<%= String(m.audio_seconds % 60).padStart(2, '0') %></span><% } %>
+                <% } %>
+                <time datetime="<%= m.created_at %>"><%= m.time_label %></time>
+              </li>
+            <% }); %>
+          </ol>
+          <span id="chat-end"></span>
+
+          <% if (canSend) { %>
+            <form class="cm-form match-form" id="match-form" method="POST" enctype="multipart/form-data"
+                  action="/matches/<%= match.id %>/messages">
+              <label for="match-body" class="cm-label">Write a message</label>
+              <textarea id="match-body" name="body" rows="3" maxlength="<%= bodyMax %>" placeholder="Type your message…"></textarea>
+              <input type="hidden" name="duration" id="match-duration" value="0">
+
+              <div class="match-voice" id="match-voice" hidden>
+                <div class="match-voice-row">
+                  <button class="btn btn-ghost" type="button" id="voice-record">🎤 Record voice message</button>
+                  <span class="match-voice-timer" id="voice-timer" hidden>● 0:00</span>
+                  <button class="btn btn-ghost" type="button" id="voice-stop" hidden>■ Stop</button>
+                </div>
+                <div class="match-voice-preview" id="voice-preview" hidden>
+                  <audio controls id="voice-audio"></audio>
+                  <button class="btn btn-ghost" type="button" id="voice-discard">Remove</button>
+                </div>
+                <p class="match-voice-hint" id="voice-hint">Hanggang 2 minuto. Makikita ng kausap mo at ng staff.</p>
+              </div>
+
+              <div class="cm-actions">
+                <span class="cm-hint">Max <%= bodyMax %> characters</span>
+                <button class="btn btn-primary" type="submit" id="match-send">Send</button>
+              </div>
+            </form>
+          <% } else if (!closed) { %>
+            <p class="cm-closed">Hindi makapagpadala ng mensahe ngayon.</p>
+          <% } %>
+        </div>
+      <% } %>
+    </section>
+
+    <div class="receipt-actions" style="margin-top:18px;">
+      <a class="btn btn-ghost" href="/items/<%= role === 'finder' ? match.found_id : match.lost_id %>">Back to my item</a>
+      <a class="btn btn-ghost" href="/notifications">Back to notifications</a>
+    </div>
+  </div>
+</section>
+
+<script src="/js/match-chat.js" defer></script>
+<%- include(isStaff ? '../admin/partials/foot' : '../partials/foot') %>

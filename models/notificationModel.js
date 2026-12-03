@@ -7,32 +7,62 @@ function isMissingSenderColumn(err) {
   return err && err.code === "ER_BAD_FIELD_ERROR" && /sender_id/.test(err.message || "");
 }
 
+// True when 013_match_chat.sql has not been applied yet (no match_id column).
+function isMissingMatchColumn(err) {
+  return err && err.code === "ER_BAD_FIELD_ERROR" && /match_id/.test(err.message || "");
+}
+
 // Create a notification for one user.
 // senderId = the user whose action caused the notification (student or staff).
+// matchId  = the item match (conversation) the notification is about, if any.
 async function createNotification(
   userId,
   message,
   itemId = null,
   claimId = null,
   senderId = null,
+  matchId = null,
 ) {
   if (!userId) return;
 
-  try {
-    await pool.execute(
-      `INSERT INTO notifications
-        (user_id, sender_id, message, item_id, claim_id)
-       VALUES (?, ?, ?, ?, ?)`,
-      [userId, senderId || null, message, itemId, claimId],
-    );
-  } catch (err) {
-    if (!isMissingSenderColumn(err)) throw err;
-    await pool.execute(
-      `INSERT INTO notifications
-        (user_id, message, item_id, claim_id)
-       VALUES (?, ?, ?, ?)`,
-      [userId, message, itemId, claimId],
-    );
+  // Older databases may miss the sender_id and/or match_id columns; drop
+  // whichever one is missing and try again so a notification is never lost.
+  let withSender = true;
+  let withMatch = true;
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const columns = ["user_id"];
+    const values = [userId];
+
+    if (withSender) {
+      columns.push("sender_id");
+      values.push(senderId || null);
+    }
+
+    columns.push("message", "item_id", "claim_id");
+    values.push(message, itemId, claimId);
+
+    if (withMatch) {
+      columns.push("match_id");
+      values.push(matchId || null);
+    }
+
+    try {
+      await pool.execute(
+        `INSERT INTO notifications (${columns.join(", ")})
+         VALUES (${columns.map(() => "?").join(", ")})`,
+        values,
+      );
+      return;
+    } catch (err) {
+      if (withMatch && isMissingMatchColumn(err)) {
+        withMatch = false;
+      } else if (withSender && isMissingSenderColumn(err)) {
+        withSender = false;
+      } else {
+        throw err;
+      }
+    }
   }
 }
 
@@ -79,15 +109,28 @@ async function getNotifications(userId, { unreadOnly = false } = {}) {
 
 // Find one notification, but only if it belongs to this user.
 async function findForUser(notificationId, userId) {
-  const [rows] = await pool.execute(
-    `SELECT id, message, item_id, claim_id, is_read
-     FROM notifications
-     WHERE id = ? AND user_id = ?
-     LIMIT 1`,
-    [notificationId, userId],
-  );
+  try {
+    const [rows] = await pool.execute(
+      `SELECT id, message, item_id, claim_id, match_id, is_read
+       FROM notifications
+       WHERE id = ? AND user_id = ?
+       LIMIT 1`,
+      [notificationId, userId],
+    );
 
-  return rows[0] || null;
+    return rows[0] || null;
+  } catch (err) {
+    if (!isMissingMatchColumn(err)) throw err;
+    const [rows] = await pool.execute(
+      `SELECT id, message, item_id, claim_id, NULL AS match_id, is_read
+       FROM notifications
+       WHERE id = ? AND user_id = ?
+       LIMIT 1`,
+      [notificationId, userId],
+    );
+
+    return rows[0] || null;
+  }
 }
 
 // Count unread notifications

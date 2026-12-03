@@ -109,8 +109,16 @@ function buildBoardWhere({
   from,
   to,
   includeLinkedFound = false,
+  includeCompleted = false,
 } = {}) {
-  const where = ["trashed_at IS NULL", "approval_status = 'approved'"];
+  // Students also see items that were already claimed (they sit in Trash for
+  // staff) so the board can show the "Already Claimed" label.
+  const where = [
+    includeCompleted
+      ? "(trashed_at IS NULL OR status IN ('claimed', 'returned'))"
+      : "trashed_at IS NULL",
+    "approval_status = 'approved'",
+  ];
   if (!includeLinkedFound) where.push(NOT_LINKED_FOUND);
   const params = [];
 
@@ -191,10 +199,18 @@ const BOARD_COLUMNS = `
       updated_at
 `;
 
+// Open items first; already-claimed ones go to the end of the board.
+function boardOrder(sort, filters) {
+  const base = SORTS[sort] || SORTS.newest;
+  return filters.includeCompleted
+    ? `(status IN ('claimed', 'returned')) ASC, ${base}`
+    : base;
+}
+
 async function list({ limit = 60, sort, ...filters } = {}) {
   const { where, params } = buildBoardWhere(filters);
   const safeLimit = Math.max(1, Math.min(200, Number(limit) || 60));
-  const orderBy = SORTS[sort] || SORTS.newest;
+  const orderBy = boardOrder(sort, filters);
 
   const [rows] = await pool.execute(
     `SELECT ${BOARD_COLUMNS}
@@ -212,7 +228,7 @@ async function list({ limit = 60, sort, ...filters } = {}) {
 async function search({ page = 1, pageSize = PAGE_SIZE, sort, ...filters } = {}) {
   const { where, params } = buildBoardWhere(filters);
   const size = Math.max(1, Math.min(60, Number(pageSize) || PAGE_SIZE));
-  const orderBy = SORTS[sort] || SORTS.newest;
+  const orderBy = boardOrder(sort, filters);
 
   const [countRows] = await pool.execute(
     `SELECT COUNT(*) AS total FROM items WHERE ${where.join(" AND ")}`,
@@ -283,6 +299,17 @@ async function findById(id) {
   );
 
   return rows[0] || null;
+}
+
+// Like findById, but also finds items that were already claimed. Those are
+// moved to Trash for staff when a claim is approved, yet everyone should still
+// be able to open them and see "Already Claimed".
+async function findPublicById(id) {
+  const item = await findById(id);
+  if (item) return item;
+
+  const found = await findByIdIncludingTrash(id);
+  return found && ["claimed", "returned"].includes(found.status) ? found : null;
 }
 
 /**
@@ -1189,6 +1216,7 @@ module.exports = {
   PAGE_SIZE,
   listTimeline,
   findById,
+  findPublicById,
   findByIdIncludingTrash,
   create,
   createFoundFromLost,

@@ -449,7 +449,7 @@
                   <td class="profile-table-location"><%= reportLocation %></td>
                   <td>
                     <span class="profile-status-pill profile-status-<%= reportStatus.replace(/[^a-z_]/g, '') %>">
-                      <%= report.approval_status === 'pending' ? 'Awaiting approval' : report.approval_status === 'rejected' ? 'Rejected' : statusLabel(reportStatus) %>
+                      <%= report.approval_status === 'pending' ? 'Awaiting approval' : report.approval_status === 'rejected' ? 'Rejected' : publicStatusLabel(reportStatus) %>
                     </span>
                   </td>
                   <td class="profile-table-date">

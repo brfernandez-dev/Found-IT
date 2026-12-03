@@ -122,6 +122,37 @@ CREATE TABLE `linked_found_messages` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
+-- Table: item_matches (possible lost <-> found pairs found by the system)
+-- --------------------------------------------------------
+CREATE TABLE `item_matches` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `lost_item_id` int(11) NOT NULL,
+  `found_item_id` int(11) NOT NULL,
+  `score` tinyint(3) unsigned NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_item_matches_pair` (`lost_item_id`, `found_item_id`),
+  KEY `idx_item_matches_found` (`found_item_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+-- Table: match_messages (text + voice conversation for a match)
+-- --------------------------------------------------------
+CREATE TABLE `match_messages` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `match_id` int(11) NOT NULL,
+  `sender_id` int(11) DEFAULT NULL,
+  `body` varchar(1000) DEFAULT NULL,
+  `audio_file` varchar(120) DEFAULT NULL,
+  `audio_mime` varchar(40) DEFAULT NULL,
+  `audio_seconds` smallint(5) unsigned DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_match_messages_match_created` (`match_id`, `created_at`),
+  KEY `idx_match_messages_sender` (`sender_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
 -- Table: notifications
 -- --------------------------------------------------------
 CREATE TABLE `notifications` (
@@ -131,13 +162,15 @@ CREATE TABLE `notifications` (
   `message` varchar(255) NOT NULL,
   `item_id` int(11) DEFAULT NULL,
   `claim_id` int(11) DEFAULT NULL,
+  `match_id` int(11) DEFAULT NULL,
   `is_read` tinyint(1) NOT NULL DEFAULT 0,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
   KEY `idx_notifications_user_read` (`user_id`, `is_read`),
   KEY `idx_notifications_sender` (`sender_id`),
   KEY `idx_notifications_item` (`item_id`),
-  KEY `idx_notifications_claim` (`claim_id`)
+  KEY `idx_notifications_claim` (`claim_id`),
+  KEY `idx_notifications_match` (`match_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -245,6 +278,27 @@ ALTER TABLE `notifications`
   ON DELETE SET NULL ON UPDATE CASCADE,
   ADD CONSTRAINT `fk_notifications_claim`
   FOREIGN KEY (`claim_id`) REFERENCES `claims` (`id`)
+  ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE `item_matches`
+  ADD CONSTRAINT `fk_item_matches_lost`
+  FOREIGN KEY (`lost_item_id`) REFERENCES `items` (`id`)
+  ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_item_matches_found`
+  FOREIGN KEY (`found_item_id`) REFERENCES `items` (`id`)
+  ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE `match_messages`
+  ADD CONSTRAINT `fk_match_messages_match`
+  FOREIGN KEY (`match_id`) REFERENCES `item_matches` (`id`)
+  ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_match_messages_sender`
+  FOREIGN KEY (`sender_id`) REFERENCES `users` (`id`)
+  ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE `notifications`
+  ADD CONSTRAINT `fk_notifications_match`
+  FOREIGN KEY (`match_id`) REFERENCES `item_matches` (`id`)
   ON DELETE SET NULL ON UPDATE CASCADE;
 
 ALTER TABLE `claim_messages`

@@ -13,6 +13,7 @@ const authRoutes = require("./routes/auth");
 const settingsRoutes = require("./routes/settings");
 const notificationRoutes = require("./routes/notifications");
 const mapRoutes = require("./routes/map");
+const matchRoutes = require("./routes/matches");
 const notificationModel = require("./models/notificationModel");
 const itemModel = require("./models/itemModel");
 const { exposeUser } = require("./middleware/auth");
@@ -151,7 +152,10 @@ app.use(flash());
 app.use(exposeUser);
 
 // Status names for views: unclaimed / pending / claimed / returned.
-app.locals.statusLabel = require("./utils/status").statusLabel;
+const statusHelpers = require("./utils/status");
+app.locals.statusLabel = statusHelpers.statusLabel;
+// Students/visitors: approved or handed-over items read "Already Claimed".
+app.locals.publicStatusLabel = statusHelpers.publicStatusLabel;
 
 // Set before anything that can fail, so the error pages can always render.
 app.use((req, res, next) => {
@@ -164,6 +168,7 @@ app.use((req, res, next) => {
       req.path.startsWith("/admin/") ||
       req.path === "/items" ||
       req.path.startsWith("/items/") ||
+      req.path.startsWith("/matches/") ||
       req.path === "/settings" ||
       req.path === "/profile" ||
       req.path === "/notifications" ||
@@ -266,6 +271,7 @@ app.use("/admin", adminRoutes);
 app.use("/items", itemRoutes);
 app.use("/notifications", notificationRoutes);
 app.use("/map", mapRoutes);
+app.use("/matches", matchRoutes);
 
 // =====================================================
 // 404 PAGE
