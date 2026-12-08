@@ -1,17 +1,14 @@
-
 {
   "name": "found-it",
   "version": "1.0.0",
   "description": "Found IT! - a campus Lost and Found system built with Node.js, Express, EJS, and MySQL for Weeks 1-8.",
   "main": "app.js",
-  
-"scripts": {
-  "start": "node app.js",
-  "dev": "nodemon app.js",
-  "test": "node --test tests/unit.test.js",
-  "check": "node scripts/check-js.js"
-},
-
+  "scripts": {
+    "start": "node app.js",
+    "dev": "nodemon app.js",
+    "test": "node --test tests/unit.test.js",
+    "check": "node scripts/check-js.js"
+  },
   "license": "MIT",
   "dependencies": {
     "bcrypt": "^5.1.1",
@@ -21,9 +18,9 @@
     "express": "^4.21.0",
     "express-session": "^1.18.0",
     "google-auth-library": "^11.3.4",
-    "multer": "^2.4.0",
-    "mysql2": "^3.11.0",
-    "nodemailer": "^10.6.1",
+    "multer": "^2.5.0",
+    "mysql2": "^3.26.0",
+    "nodemailer": "^10.6.3",
     "onnxruntime-node": "1.20.1",
     "sharp": "^0.33.5"
   },
